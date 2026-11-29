@@ -7,22 +7,22 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
 body{background:#f0f2f5}
-.login{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#a8e063,#ff6ec4);padding:20px;text-align:center}
+.login{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#a8e063,#ff6ec4);padding:20px;text-align:center}
 .login img{width:80px;height:80px;object-fit:cover;border-radius:18px;margin-bottom:16px}
 .login button{padding:12px 34px;border:none;border-radius:14px;background:#6a5cff;color:white;font-size:17px}
-.chat{display:none;height:100vh;flex-direction:column;background:white}
+.chat{display:none;height:100vh;height:100dvh;flex-direction:column;background:white}
 .top{padding:13px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;font-size:22px}
 .top b{font-size:17px}
-.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;padding-bottom:80px}
 .center img{width:70px;height:70px;object-fit:cover;border-radius:18px;box-shadow:0 8px 20px rgba(0,0,0,.15)}
 .center h2{font-size:22px}
 .center p{color:#888;text-align:center;font-size:13px}
-.msgs{flex:1;overflow:auto;padding:15px;display:none;flex-direction:column;gap:10px}
+.msgs{flex:1;overflow:auto;padding:15px;padding-bottom:80px;display:none;flex-direction:column;gap:10px}
 .msg{padding:10px 14px;border-radius:14px;max-width:85%}
 .me{background:#6a5cff;color:white;align-self:flex-end}
 .ai{background:#f0f0f0;align-self:flex-start}
-.input{display:flex;gap:8px;padding:12px;border-top:1px solid #eee}
-.input input{flex:1;padding:12px;border:1px solid #ddd;border-radius:20px;font-size:15px}
+.input{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:12px;padding-bottom:16px;background:white;border-top:1px solid #eee}
+.input input{flex:1;padding:13px;border:1px solid #ddd;border-radius:20px;font-size:15px}
 .input button{padding:12px 18px;border:none;border-radius:20px;background:#6a5cff;color:white;font-size:16px}
 </style>
 </head>
