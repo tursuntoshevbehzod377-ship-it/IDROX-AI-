@@ -1,45 +1,74 @@
-
 <!DOCTYPE html>
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Idrox AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDROX AI</title>
 <style>
-body{margin:0;font-family:sans-serif;background:linear-gradient(135deg,#22c55e,#ec4899);display:flex;justify-content:center}
-.card{background:#fff;width:100%;max-width:420px;min-height:100vh;padding:20px;text-align:center}
-.btn{width:100%;padding:14px;border-radius:12px;border:2px solid #ec4899;background:#fff;font-weight:700;margin-top:12px}
-input{width:100%;padding:12px;border-radius:20px;border:1px solid #ddd;margin-top:10px}
-.msg{padding:10px;border-radius:14px;margin:6px 0;max-width:85%}
-.me{background:#22c55e;color:#fff;margin-left:auto;text-align:left}
-.ai{background:#f1f1f1;text-align:left}
-.hidden{display:none}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:linear-gradient(135deg,#00ff88,#ff2d95,#7b2dff);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:15px}
+.card{background:white;width:100%;max-width:380px;border-radius:25px;padding:25px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.3)}
+.logo{font-size:80px;line-height:1}
+h1{font-size:42px;font-weight:900;font-style:italic;transform:skewX(-10deg);text-shadow:4px 4px 0 #00ff88,8px 8px 0 #ff2d95;color:#111;margin:5px 0}
+p{color:#666;font-size:14px;margin-bottom:20px}
+input{width:100%;padding:13px;border:2px solid #eee;border-radius:12px;margin:6px 0;font-size:15px}
+.check{display:flex;gap:8px;align-items:center;text-align:left;font-size:13px;color:#444;margin:12px 0}
+.btn{width:100%;padding:14px;border:none;border-radius:12px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:5px}
+.google{background:white;border:2px solid #ddd}
+.enter{background:linear-gradient(90deg,#00ff88,#ff2d95);color:white}
+.chat{display:none}
+.cards{display:grid;gap:10px;margin-top:15px}
+.item{background:#f5f5f5;padding:15px;border-radius:15px;text-align:left}
+.item b{font-size:16px}
+.item span{font-size:13px;color:#666}
+.chatbox{display:flex;gap:8px;margin-top:15px}
+.chatbox input{flex:1}
+.send{background:#111;color:white;border:none;padding:13px 18px;border-radius:12px}
+#msgs{text-align:left;margin-top:10px;font-size:14px}
 </style>
 </head>
 <body>
+
+<!-- LOGIN -->
 <div class="card" id="login">
-<h1 style="font-style:italic">IDROX AI</h1>
-<p>Sun'iy intellekt yordamida matn, rasm, internet qidiruvi va dasturlashda yordam oling.</p>
-<label><input type="checkbox" id="agree" style="width:auto"> Men Ommaviy Oferta va Maxfiylik Siyosatiga roziman</label>
-<button class="btn" id="gBtn" disabled>Google bilan tizimga kiring</button>
-<p><b>IDROX AI - Aqlning yangi darajasi!</b></p>
+<div class="logo">🧠</div>
+<h1>IDROX AI</h1>
+<p>IDROX AI - Aqlning yangi darajasi!</p>
+<input placeholder="Ismingiz">
+<input placeholder="Emailingiz">
+<label class="check"><input type="checkbox" style="width:auto"> Taklifni qabul qilaman</label>
+<button class="btn google">G Google bilan kirish</button>
+<button class="btn enter" onclick="kirish()">Kirish ➜</button>
 </div>
-<div class="card hidden" id="chat">
-<p><b>Idrox AI</b> <span id="logout">Chiqish</span></p>
-<h2>Salom, nima qilamiz?</h2>
-<button class="btn" onclick="fill('Rasm yoki stiker yasash')">Rasm yoki stiker yasash</button>
-<button class="btn" onclick="fill('Yozish yoki tahrirlash')">Yozish yoki tahrirlash</button>
-<button class="btn" onclick="fill('Internetdan qidirish')">Internetdan qidirish</button>
+
+<!-- CHAT -->
+<div class="card chat" id="chat">
+<div class="logo" style="font-size:50px">🧠</div>
+<h1 style="font-size:30px">IDROX AI</h1>
+<p>Salom! Nima yordam beray?</p>
+<div class="cards">
+<div class="item"><b>💬 Savol berish</b><br><span>Har qanday savolingizga javob</span></div>
+<div class="item"><b>🎨 Rasm yaratish</b><br><span>Matndan chiroyli rasm</span></div>
+<div class="item"><b>🎬 Video yaratish</b><br><span>Matndan qisqa video</span></div>
+</div>
 <div id="msgs"></div>
-<input id="inp" placeholder="Idrox AI ga yozing...">
-<button class="btn" onclick="send()">Yuborish</button>
+<div class="chatbox">
+<input id="savol" placeholder="Savol yozing...">
+<button class="send" onclick="yubor()">➤</button>
 </div>
+</div>
+
 <script>
-agree.onchange=()=>gBtn.disabled=!agree.checked;
-gBtn.onclick=()=>{login.classList.add('hidden');chat.classList.remove('hidden')};
-logout.onclick=()=>{chat.classList.add('hidden');login.classList.remove('hidden')};
-function fill(t){inp.value=t}
-function send(){let v=inp.value.trim();if(!v)return;msgs.innerHTML+=`<div class="msg me">${v}</div>`;inp.value='';setTimeout(()=>{msgs.innerHTML+=`<div class="msg ai">Tushundim! "${v}" haqida yordam beraman.</div>`},600)}
+function kirish(){
+document.getElementById('login').style.display='none';
+document.getElementById('chat').style.display='block';
+}
+function yubor(){
+let s=document.getElementById('savol').value;
+if(!s) return;
+document.getElementById('msgs').innerHTML+="<div><b>Siz:</b> "+s+"</div><div><b>IDROX:</b> Zo'r savol! Tez orada men to'liq javob beraman.</div><br>";
+document.getElementById('savol').value='';
+}
 </script>
 </body>
 </html>
