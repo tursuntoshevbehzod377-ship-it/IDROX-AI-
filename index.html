@@ -6,25 +6,30 @@
 <title>Idrox AI</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
-body{background:#f0f2f5}
+body{background:#f8f8f8}
 .login{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#a8e063,#ff6ec4);padding:20px;text-align:center}
 .login img{width:80px;height:80px;object-fit:cover;border-radius:18px;margin-bottom:16px}
 .login button{padding:12px 34px;border:none;border-radius:14px;background:#6a5cff;color:white;font-size:17px}
-.chat{display:none;height:100vh;height:100dvh;flex-direction:column;background:white}
-.top{padding:13px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;font-size:22px}
+.chat{display:none;height:100vh;height:100dvh;flex-direction:column;background:#f8f8f8}
+.top-wrap{padding:10px 12px 0}
+.top{background:white;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-radius:30px;box-shadow:0 2px 12px rgba(0,0,0,.08);font-size:22px}
 .top b{font-size:17px}
-.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;padding-bottom:80px}
+.top .right{display:flex;align-items:center;gap:14px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;padding-bottom:110px}
 .center img{width:70px;height:70px;object-fit:cover;border-radius:18px;box-shadow:0 8px 20px rgba(0,0,0,.15)}
 .center h2{font-size:22px}
 .center p{color:#888;text-align:center;font-size:13px}
-.msgs{flex:1;overflow:auto;padding:15px;padding-bottom:80px;display:none;flex-direction:column;gap:10px}
-.msg{padding:10px 14px;border-radius:14px;max-width:85%}
+.msgs{flex:1;overflow:auto;padding:15px;padding-bottom:110px;display:none;flex-direction:column;gap:10px}
+.msg{padding:10px 14px;border-radius:14px;max-width:85%;background:white;box-shadow:0 1px 4px rgba(0,0,0,.05)}
 .me{background:#6a5cff;color:white;align-self:flex-end}
-.ai{background:#f0f0f0;align-self:flex-start}
-.input{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:12px;padding-bottom:16px;background:white;border-top:1px solid #eee}
-.plus{width:42px;height:42px;min-width:42px;border:1px solid #ddd;border-radius:50%;background:#f5f5f5;font-size:24px;line-height:1}
-.input input{flex:1;padding:13px;border:1px solid #ddd;border-radius:20px;font-size:15px}
-.input button.send{padding:12px 18px;border:none;border-radius:20px;background:#6a5cff;color:white;font-size:16px}
+.ai{align-self:flex-start}
+.input-wrap{position:fixed;bottom:14px;left:12px;right:12px;background:white;border-radius:24px;box-shadow:0 4px 20px rgba(0,0,0,.12);padding:10px 10px 10px 12px}
+.input-row1{display:flex;align-items:center;gap:8px}
+.input-row1 input{flex:1;border:none;outline:none;font-size:16px;padding:8px 0}
+.plus{width:38px;height:38px;min-width:38px;border:1px solid #ddd;border-radius:50%;background:white;font-size:24px;line-height:1}
+.input-row2{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.instant{border:1px solid #ddd;background:white;padding:7px 16px;border-radius:20px;font-size:14px}
+.send{width:38px;height:38px;border:none;border-radius:50%;background:#eee;font-size:18px}
 </style>
 </head>
 <body>
@@ -35,10 +40,15 @@ body{background:#f0f2f5}
 </div>
 
 <div class="chat" id="chatPage">
+<div class="top-wrap">
 <div class="top">
 <span>☰</span>
 <b>Idrox AI</b>
-<span>✏️ ⋮</span>
+<div class="right">
+<span>✏️</span>
+<span>⋮</span>
+</div>
+</div>
 </div>
 <div class="center" id="centerBox">
 <img src="logo.png">
@@ -46,11 +56,18 @@ body{background:#f0f2f5}
 <p>Savol bering, rasm yoki video yarating</p>
 </div>
 <div class="msgs" id="msgs"></div>
-<div class="input">
-<button class="plus" onclick="document.getElementById('file').click()">+</button>
+<div class="input-wrap">
+<div class="input-row1">
 <input type="file" id="file" hidden>
-<input id="q" placeholder="Idrox AI ga yozing...">
-<button class="send" onclick="send()">➤</button>
+<input id="q" placeholder="Reply...">
+</div>
+<div class="input-row2">
+<button class="plus" onclick="document.getElementById('file').click()">+</button>
+<div style="display:flex;gap:8px;align-items:center">
+<button class="instant">Instant</button>
+<button class="send" onclick="send()">↑</button>
+</div>
+</div>
 </div>
 </div>
 
