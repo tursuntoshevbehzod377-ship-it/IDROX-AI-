@@ -1,73 +1,80 @@
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ reply: 'POST so‘rovi kerak.' });
+    return res.status(405).json({
+      reply: 'POST so‘rovi kerak.'
+    });
   }
 
   try {
     let body = req.body;
+
     if (typeof body === 'string') {
       body = JSON.parse(body);
     }
 
-    const message = body?.message || 'Salom';
-    const key = process.env.GEMINI_API_KEY || process.env.GEMINI_KEY;
+    const message = body?.message || body?.prompt;
 
-    if (!key) {
-      return res.status(200).json({
-        reply: 'XATO: Google API kaliti topilmadi. Vercel sozlamalarini tekshiring.'
+    if (!message) {
+      return res.status(400).json({
+        reply: 'Xabar yozing.'
       });
     }
 
-    const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-    let lastError = '';
+    const key =
+      process.env.GEMINI_API_KEY ||
+      process.env.GEMINI_KEY;
 
-    for (const model of models) {
-      try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{
-                role: 'user',
-                parts: [{ text: message }]
-              }]
-            })
-          }
-        );
+    if (!key) {
+      return res.status(500).json({
+        reply: 'Google API kaliti topilmadi.'
+      });
+    }
 
-        const data = await response.json();
-
-        if (response.ok) {
-          const answer = data?.candidates?.[0]?.content?.parts
-            ?.map(p => p.text || '')
-            .join('');
-
-          if (answer) {
-            return res.status(200).json({ reply: answer });
-          }
-        }
-
-        lastError = data?.error?.message || `Google xatosi: ${response.status}`;
-
-        if (response.status !== 429 && response.status !== 503) {
-          break;
-        }
-
-        await new Promise(resolve => setTimeout(resolve, 1500));
-
-      } catch (error) {
-        lastError = error.message;
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(key)}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: message }
+              ]
+            }
+          ]
+        })
       }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return res.status(200).json({
+        reply: 'Google API xatosi: ' +
+          (data?.error?.message || response.status)
+      });
+    }
+
+    const answer = data?.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || '')
+      .join('');
+
+    if (!answer) {
+      return res.status(200).json({
+        reply: 'AI javob bera olmadi. Qayta urinib ko‘ring.'
+      });
     }
 
     return res.status(200).json({
-      reply: 'AI xatosi: ' + lastError
+      reply: answer
     });
 
   } catch (error) {
-    return res.status(200).json({
+    return res.status(500).json({
       reply: 'Server xatosi: ' + error.message
     });
   }
