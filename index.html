@@ -21,9 +21,10 @@ body{background:#f0f2f5}
 .msg{padding:10px 14px;border-radius:14px;max-width:85%}
 .me{background:#6a5cff;color:white;align-self:flex-end}
 .ai{background:#f0f0f0;align-self:flex-start}
-.input{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:12px;padding-bottom:16px;background:white;border-top:1px solid #eee}
+.input{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:12px;padding-bottom:16px;background:white;border-top:1px solid #eee}
+.plus{width:42px;height:42px;min-width:42px;border:1px solid #ddd;border-radius:50%;background:#f5f5f5;font-size:24px;line-height:1}
 .input input{flex:1;padding:13px;border:1px solid #ddd;border-radius:20px;font-size:15px}
-.input button{padding:12px 18px;border:none;border-radius:20px;background:#6a5cff;color:white;font-size:16px}
+.input button.send{padding:12px 18px;border:none;border-radius:20px;background:#6a5cff;color:white;font-size:16px}
 </style>
 </head>
 <body>
@@ -46,8 +47,10 @@ body{background:#f0f2f5}
 </div>
 <div class="msgs" id="msgs"></div>
 <div class="input">
+<button class="plus" onclick="document.getElementById('file').click()">+</button>
+<input type="file" id="file" hidden>
 <input id="q" placeholder="Idrox AI ga yozing...">
-<button onclick="send()">➤</button>
+<button class="send" onclick="send()">➤</button>
 </div>
 </div>
 
