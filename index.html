@@ -1,1 +1,45 @@
 
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Idrox AI</title>
+<style>
+body{margin:0;font-family:sans-serif;background:linear-gradient(135deg,#22c55e,#ec4899);display:flex;justify-content:center}
+.card{background:#fff;width:100%;max-width:420px;min-height:100vh;padding:20px;text-align:center}
+.btn{width:100%;padding:14px;border-radius:12px;border:2px solid #ec4899;background:#fff;font-weight:700;margin-top:12px}
+input{width:100%;padding:12px;border-radius:20px;border:1px solid #ddd;margin-top:10px}
+.msg{padding:10px;border-radius:14px;margin:6px 0;max-width:85%}
+.me{background:#22c55e;color:#fff;margin-left:auto;text-align:left}
+.ai{background:#f1f1f1;text-align:left}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="card" id="login">
+<h1 style="font-style:italic">IDROX AI</h1>
+<p>Sun'iy intellekt yordamida matn, rasm, internet qidiruvi va dasturlashda yordam oling.</p>
+<label><input type="checkbox" id="agree" style="width:auto"> Men Ommaviy Oferta va Maxfiylik Siyosatiga roziman</label>
+<button class="btn" id="gBtn" disabled>Google bilan tizimga kiring</button>
+<p><b>IDROX AI - Aqlning yangi darajasi!</b></p>
+</div>
+<div class="card hidden" id="chat">
+<p><b>Idrox AI</b> <span id="logout">Chiqish</span></p>
+<h2>Salom, nima qilamiz?</h2>
+<button class="btn" onclick="fill('Rasm yoki stiker yasash')">Rasm yoki stiker yasash</button>
+<button class="btn" onclick="fill('Yozish yoki tahrirlash')">Yozish yoki tahrirlash</button>
+<button class="btn" onclick="fill('Internetdan qidirish')">Internetdan qidirish</button>
+<div id="msgs"></div>
+<input id="inp" placeholder="Idrox AI ga yozing...">
+<button class="btn" onclick="send()">Yuborish</button>
+</div>
+<script>
+agree.onchange=()=>gBtn.disabled=!agree.checked;
+gBtn.onclick=()=>{login.classList.add('hidden');chat.classList.remove('hidden')};
+logout.onclick=()=>{chat.classList.add('hidden');login.classList.remove('hidden')};
+function fill(t){inp.value=t}
+function send(){let v=inp.value.trim();if(!v)return;msgs.innerHTML+=`<div class="msg me">${v}</div>`;inp.value='';setTimeout(()=>{msgs.innerHTML+=`<div class="msg ai">Tushundim! "${v}" haqida yordam beraman.</div>`},600)}
+</script>
+</body>
+</html>
