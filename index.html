@@ -1,4 +1,4 @@
-8<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
@@ -16,9 +16,9 @@ body {
   height: 100dvh;
   background: #eef2f7;
   font-family: Arial, sans-serif;
+  color: #202124;
   display: flex;
   flex-direction: column;
-  color: #202124;
 }
 
 .top {
@@ -76,7 +76,9 @@ body {
 }
 
 .center .logo {
-  font-size: 65px;
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
   margin-bottom: 15px;
 }
 
@@ -141,19 +143,14 @@ body {
   padding: 10px;
 }
 
-.bottom button {
-  border: none;
-  background: #f1f3f4;
-  padding: 12px;
-  border-radius: 20px;
-  font-size: 17px;
-  cursor: pointer;
-}
-
 .send {
-  background: #1a73e8 !important;
+  border: none;
+  background: #1a73e8;
   color: white;
-  min-width: 45px;
+  padding: 15px 20px;
+  border-radius: 25px;
+  font-size: 20px;
+  cursor: pointer;
 }
 
 .send:disabled {
@@ -190,13 +187,12 @@ body {
 </div>
 
 <div class="center" id="welcome">
-  <div class="logo">🧠</div>
+  <img class="logo" src="/logo.png" alt="IDROX AI logotipi">
   <h1>IDROX AI</h1>
   <p>Salom! Sizga qanday yordam bera olaman?</p>
 </div>
 
 <div class="chat" id="chat"></div>
-
 <div class="status" id="status"></div>
 
 <form class="bottom" id="form">
@@ -216,7 +212,6 @@ const welcome = document.getElementById("welcome");
 const statusBox = document.getElementById("status");
 const sendButton = document.getElementById("send");
 
-let history = [];
 let busy = false;
 
 function toggleMenu(e) {
@@ -248,7 +243,6 @@ function addMessage(text, type) {
 
 function newChat() {
   chat.innerHTML = "";
-  history = [];
   chat.style.display = "none";
   welcome.style.display = "flex";
   statusBox.textContent = "";
@@ -297,18 +291,17 @@ async function send() {
     const result = await response.json();
 
     if (!response.ok) {
-      throw new Error(result.reply || result.error || "Server xatosi");
+      throw new Error(
+        result.reply || result.error || "Server xatosi"
+      );
     }
 
-    const answer = result.reply || "Javob kelmadi.";
-
-    loading.textContent = answer;
-    history.push({ user: message, assistant: answer });
+    loading.textContent = result.reply || "Javob kelmadi.";
 
   } catch (error) {
     if (error.name === "AbortError") {
       loading.textContent =
-        "So‘rov 60 soniyada yakunlanmadi. Internetni tekshirib, qayta urinib ko‘ring.";
+        "So‘rov 60 soniyada yakunlanmadi. Qayta urinib ko‘ring.";
     } else {
       loading.textContent = "Ulanmadi: " + error.message;
     }
