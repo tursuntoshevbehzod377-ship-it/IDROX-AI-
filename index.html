@@ -3,71 +3,77 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IDROX AI</title>
+<title>Idrox AI</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-body{background:linear-gradient(135deg,#00ff88,#ff2d95,#7b2dff);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:15px}
-.card{background:white;width:100%;max-width:380px;border-radius:25px;padding:25px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.3)}
-.logo{font-size:80px;line-height:1}
-h1{font-size:42px;font-weight:900;font-style:italic;transform:skewX(-10deg);text-shadow:4px 4px 0 #00ff88,8px 8px 0 #ff2d95;color:#111;margin:5px 0}
-p{color:#666;font-size:14px;margin-bottom:20px}
-input{width:100%;padding:13px;border:2px solid #eee;border-radius:12px;margin:6px 0;font-size:15px}
-.check{display:flex;gap:8px;align-items:center;text-align:left;font-size:13px;color:#444;margin:12px 0}
-.btn{width:100%;padding:14px;border:none;border-radius:12px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:5px}
-.google{background:white;border:2px solid #ddd}
-.enter{background:linear-gradient(90deg,#00ff88,#ff2d95);color:white}
-.chat{display:none}
-.cards{display:grid;gap:10px;margin-top:15px}
-.item{background:#f5f5f5;padding:15px;border-radius:15px;text-align:left}
-.item b{font-size:16px}
-.item span{font-size:13px;color:#666}
-.chatbox{display:flex;gap:8px;margin-top:15px}
-.chatbox input{flex:1}
-.send{background:#111;color:white;border:none;padding:13px 18px;border-radius:12px}
-#msgs{text-align:left;margin-top:10px;font-size:14px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+body{background:#f0f2f5}
+.login{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#a8e063,#ff6ec4);padding:20px;text-align:center}
+.login img{width:150px;border-radius:25px;margin-bottom:15px}
+.login h1{font-size:42px;color:white;text-shadow:0 4px 10px rgba(0,0,0,.3);margin-bottom:8px}
+.login p{color:white;margin-bottom:20px}
+.login input{padding:13px;width:260px;border:none;border-radius:12px;margin-bottom:12px;text-align:center;font-size:16px}
+.login button{padding:13px 30px;border:none;border-radius:12px;background:#6a5cff;color:white;font-size:17px}
+.chat{display:none;height:100vh;flex-direction:column;background:white}
+.top{padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #eee}
+.top img{width:38px;border-radius:10px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
+.center img{width:150px;border-radius:30px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.center h2{font-size:26px}
+.center p{color:#888;text-align:center}
+.msgs{flex:1;overflow:auto;padding:15px;display:none;flex-direction:column;gap:10px}
+.msg{padding:10px 14px;border-radius:14px;max-width:85%}
+.me{background:#6a5cff;color:white;align-self:flex-end}
+.ai{background:#f0f0f0;align-self:flex-start}
+.input{display:flex;gap:8px;padding:12px;border-top:1px solid #eee}
+.input input{flex:1;padding:12px;border:1px solid #ddd;border-radius:20px}
+.input button{padding:12px 18px;border:none;border-radius:20px;background:#6a5cff;color:white}
 </style>
 </head>
 <body>
 
-<!-- LOGIN -->
-<div class="card" id="login">
-<img src="logo.png" style="width:120px;border-radius:20px">,
+<div class="login" id="loginPage">
+<img src="logo.png">
 <h1>IDROX AI</h1>
-<p>IDROX AI - Aqlning yangi darajasi!</p>
-<input placeholder="Ismingiz">
-<input placeholder="Emailingiz">
-<label class="check"><input type="checkbox" style="width:auto"> Taklifni qabul qilaman</label>
-<button class="btn google">G Google bilan kirish</button>
-<button class="btn enter" onclick="kirish()">Kirish ➜</button>
+<p>Sun'iy intellekt yordamchingiz</p>
+<input id="nameInput" placeholder="Ismingizni yozing">
+<button onclick="login()">Kirish</button>
 </div>
 
-<!-- CHAT -->
-<div class="card chat" id="chat">
-<div class="logo" style="font...
-<h1 style="font-size:30px">IDROX AI</h1>
-<p>Salom! Nima yordam beray?</p>
-<div class="cards">
-<div class="item"><b>💬 Savol berish</b><br><span>Har qanday savolingizga javob</span></div>
-<div class="item"><b>🎨 Rasm yaratish</b><br><span>Matndan chiroyli rasm</span></div>
-<div class="item"><b>🎬 Video yaratish</b><br><span>Matndan qisqa video</span></div>
+<div class="chat" id="chatPage">
+<div class="top">
+<img src="logo.png">
+<b>Idrox AI</b>
 </div>
-<div id="msgs"></div>
-<div class="chatbox">
-<input id="savol" placeholder="Savol yozing...">
-<button class="send" onclick="yubor()">➤</button>
+<div class="center" id="centerBox">
+<img src="logo.png">
+<h2>Idrox AI</h2>
+<p>Savol bering, rasm yoki video yarating</p>
+</div>
+<div class="msgs" id="msgs"></div>
+<div class="input">
+<input id="q" placeholder="Idrox AI ga yozing...">
+<button onclick="send()">➤</button>
 </div>
 </div>
 
 <script>
-function kirish(){
-document.getElementById('login').style.display='none';
-document.getElementById('chat').style.display='block';
+function login(){
+var n=document.getElementById('nameInput').value;
+if(!n){alert('Ismingizni yozing');return;}
+document.getElementById('loginPage').style.display='none';
+document.getElementById('chatPage').style.display='flex';
 }
-function yubor(){
-let s=document.getElementById('savol').value;
-if(!s) return;
-document.getElementById('msgs').innerHTML+="<div><b>Siz:</b> "+s+"</div><div><b>IDROX:</b> Zo'r savol! Tez orada men to'liq javob beraman.</div><br>";
-document.getElementById('savol').value='';
+function send(){
+var inp=document.getElementById('q');
+var t=inp.value.trim();
+if(!t) return;
+document.getElementById('centerBox').style.display='none';
+var m=document.getElementById('msgs');
+m.style.display='flex';
+m.innerHTML+='<div class="msg me">'+t+'</div>';
+m.innerHTML+='<div class="msg ai">Salom! Men Idrox AI man. Hozir namuna holatida ishlayapman. Savolingizni oldim: '+t+'</div>';
+inp.value='';
+m.scrollTop=m.scrollHeight;
 }
 </script>
 </body>
