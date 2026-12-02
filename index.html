@@ -282,3 +282,18 @@ function renderMessage(sender,content,isImage=false,userImage=null){
     const img=document.createElement('img');img.src=content;img.className='generated-img';img.alt='Yaratilgan rasm';
     const link=document.createElement('a');link.href=content;link.download='idrox-ai.jpg';link.target='_blank';link.rel='noopener';link.className='download-btn';link.textContent='⬇️ Yuklab olish';
     div.append(label
+document.getElementById('history-open-btn').addEventListener('click',function(e){
+  e.preventDefault();
+  e.stopPropagation();
+  openHistoryPanel();
+});
+
+document.getElementById('history-overlay').addEventListener('click',function(e){
+  if(e.target===this)closeHistoryPanel();
+});
+
+migrateOldHistory();
+openConversation(currentChatId);
+</script>
+</body>
+</html>
