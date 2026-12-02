@@ -2,298 +2,478 @@
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
 <title>IDROX AI</title>
-<link rel="icon" type="image/png" href="logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:'Outfit',sans-serif;-webkit-tap-highlight-color:transparent}
-html,body{height:100dvh;width:100%;background:#fff;color:#1f1f1f;display:flex;flex-direction:column;overflow:hidden;background-image:radial-gradient(circle at 15% 10%,rgba(0,184,76,.06),transparent 40%),radial-gradient(circle at 85% 90%,rgba(214,0,178,.06),transparent 40%)}
-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid #f1f3f4;z-index:20;flex-shrink:0}
-.header-left{display:flex;align-items:center;gap:10px;min-width:0}
-.menu-open-btn{position:relative;z-index:21;pointer-events:auto;background:#f0f4f9;border:1px solid #dde3ea;color:#1f1f1f;width:36px;height:36px;border-radius:50%;font-size:1.05rem;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
-.brand{display:flex;align-items:center;gap:10px}
-.brand img{width:36px;height:36px;border-radius:50%;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.brand-title{font-size:1.15rem;font-weight:700;background:linear-gradient(90deg,#00b84c,#d600b2);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.header-actions{display:flex;align-items:center;gap:8px}
-.icon-btn{background:#f0f4f9;border:1px solid #dde3ea;color:#1f1f1f;width:36px;height:36px;border-radius:50%;font-size:1.05rem;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.google-btn{display:flex;align-items:center;gap:6px;background:#fff;color:#3c4043;border:1px solid #dadce0;padding:7px 13px;border-radius:20px;font-size:.82rem;font-weight:600;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.user-profile{display:none;align-items:center;gap:7px;background:#f0f4f9;border:1px solid #dde3ea;padding:4px 10px 4px 4px;border-radius:24px;cursor:pointer}
-.user-profile img{width:28px;height:28px;border-radius:50%;object-fit:cover}
-.user-profile span{font-size:.8rem;font-weight:500;max-width:85px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#chat-container{flex:1;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
-.welcome{margin:auto;text-align:center;max-width:340px;padding:10px}
-.welcome img{width:96px;height:96px;border-radius:50%;margin-bottom:14px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
-.welcome h2{font-size:1.5rem;margin-bottom:6px}
-.welcome p{color:#5f6368;font-size:.92rem;line-height:1.45}
-.msg{max-width:86%;padding:12px 16px;border-radius:20px;font-size:.96rem;line-height:1.5;word-wrap:break-word;white-space:pre-wrap}
-.msg.user{align-self:flex-end;background:#e9eef6;color:#1f1f1f;border-bottom-right-radius:4px}
-.msg.ai{align-self:flex-start;background:transparent;color:#1f1f1f;padding:4px 2px;max-width:96%}
-.msg img{max-width:100%;border-radius:14px;margin-top:8px;display:block;box-shadow:0 4px 14px rgba(0,0,0,.1);cursor:zoom-in;transition:transform .15s ease}
-.msg img:active{transform:scale(.98)}
-.download-btn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:7px 14px;border-radius:18px;border:1.5px solid #00b84c;background:#f2fbf6;color:#008a38;font-size:.84rem;font-weight:600;text-decoration:none;cursor:pointer}
-#image-modal{display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px;animation:fadeIn .18s ease}
-#image-modal.active{display:flex}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-#modal-img{max-width:100%;max-height:88dvh;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.6);object-fit:contain;cursor:zoom-out}
-#modal-close{position:fixed;top:18px;right:18px;width:42px;height:42px;border-radius:50%;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:1.3rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:101}
-#modal-close:active{background:rgba(255,255,255,.3)}
-.bottom-area{padding:8px 12px 14px;background:#fff;flex-shrink:0;position:relative}
-#preview-box{display:none;margin-bottom:8px;position:relative;width:fit-content}
-#preview-box img{height:64px;border-radius:12px;border:2px solid #0b57d0;cursor:zoom-in}
-#remove-img{position:absolute;top:-6px;right:-6px;background:#d93025;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:12px;cursor:pointer}
-#plus-menu{display:none;position:absolute;bottom:72px;left:14px;background:#fff;border:1px solid #e0e3e7;border-radius:18px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.14);z-index:30;min-width:230px}
-.menu-item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;font-size:.92rem;font-weight:500;cursor:pointer;color:#1f1f1f}
-.menu-item:active{background:#f0f4f9}
-.input-pill{display:flex;align-items:center;gap:6px;background:#f0f4f9;border:1.5px solid #dde3ea;border-radius:28px;padding:5px 6px 5px 8px;transition:.2s}
-.input-pill:focus-within{background:#fff;border-color:#0b57d0;box-shadow:0 2px 12px rgba(11,87,208,.12)}
-#plus-btn{width:36px;height:36px;border-radius:50%;border:none;background:#fff;color:#1f1f1f;font-size:1.35rem;font-weight:500;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-#mode-chip{display:none;align-items:center;gap:4px;background:#d3e3fd;color:#041e49;padding:4px 10px;border-radius:14px;font-size:.78rem;font-weight:600;flex-shrink:0}
-#mode-chip span{cursor:pointer;font-weight:700;margin-left:2px}
-#user-input{flex:1;border:none;background:transparent;outline:none;font-size:.98rem;color:#1f1f1f;padding:8px 4px;min-width:0}
-#send-btn{width:38px;height:38px;border-radius:50%;border:none;background:#0b57d0;color:#fff;font-size:1rem;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
-
-/* Suhbatlar yon paneli */
-#history-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;pointer-events:auto}
-#history-overlay.open{display:block}
-#history-panel{width:min(320px,86vw);height:100%;background:#fff;box-shadow:8px 0 30px rgba(0,0,0,.16);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .22s ease}
-#history-overlay.open #history-panel{transform:translateX(0)}
-.history-head{display:flex;align-items:center;justify-content:space-between;padding:18px 16px;border-bottom:1px solid #edf0f2}
-.history-head strong{font-size:1.08rem}
-.history-head button,.history-new{border:0;background:#f0f4f9;border-radius:12px;padding:9px 12px;color:#202124;cursor:pointer;font-size:.9rem}
-.history-new{margin:14px 12px 8px;text-align:left;background:#e8f5ed;color:#087b37;font-weight:600}
-#history-list{overflow-y:auto;padding:4px 10px 16px;flex:1}
-.history-row{display:flex;align-items:center;gap:6px;padding:10px 8px;border-radius:12px;margin:3px 0}
-.history-row.active{background:#f0f4f9}
-.history-title{flex:1;min-width:0;border:0;background:transparent;text-align:left;color:#202124;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 3px;cursor:pointer}
-.history-action{border:0;background:transparent;color:#6b7280;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:1rem;flex-shrink:0}
-.history-action:active{background:#e5e9ef}
-.history-empty{color:#777;font-size:.9rem;padding:18px 10px;line-height:1.45}
+:root{
+  --green:#21b86b; --green-dark:#13884d; --pink:#f05aa7;
+  --ink:#20242b; --muted:#747b86; --line:#e9edf0;
+  --soft:#f7fbf8; --shadow:0 12px 35px rgba(28,70,49,.09);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font-family:Arial,sans-serif;min-height:100vh}
+button,input{font:inherit}
+.app{min-height:100vh;max-width:900px;margin:auto;display:flex;flex-direction:column;padding:16px}
+.topbar{height:58px;display:flex;align-items:center;justify-content:space-between}
+.icon-btn{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);font-size:22px;cursor:pointer}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:.2px}
+.brand-name span{color:var(--green-dark)}
+.logo{width:38px;height:38px;display:block}
+.top-actions{display:flex;gap:9px}
+main{width:100%;max-width:720px;margin:42px auto 0;flex:1;display:flex;flex-direction:column}
+.welcome{text-align:center;margin:24px 0 36px}
+.welcome .logo{width:94px;height:94px;margin:0 auto 16px;filter:drop-shadow(0 8px 18px rgba(33,184,107,.18))}
+.welcome h1{font-size:30px;margin:0 0 9px;font-weight:800}
+.welcome h1 .green{color:var(--green-dark)}
+.welcome p{color:var(--muted);font-size:16px;margin:0}
+.quick-actions{display:grid;gap:12px;margin:0 auto 24px;width:100%;max-width:540px}
+.action{display:flex;align-items:center;gap:15px;text-align:left;padding:16px 18px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(110deg,#fff,#fbfffc);cursor:pointer;color:var(--ink);box-shadow:0 4px 14px rgba(20,50,35,.035)}
+.action:active{transform:scale(.99)}
+.action-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:21px;background:#e9f8ef;color:var(--green-dark)}
+.action:nth-child(2) .action-icon{background:#fff0f7;color:var(--pink)}
+.action:nth-child(3) .action-icon{background:#edf8f2;color:var(--green-dark)}
+.action strong{display:block;font-size:15px;margin-bottom:3px}
+.action small{color:var(--muted);font-size:12px}
+#chat{display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding:8px 2px 18px}
+.message{max-width:88%;padding:13px 15px;border-radius:17px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.message.user{align-self:flex-end;background:#e8f8ef;border:1px solid #d4f0df}
+.message.ai{align-self:flex-start;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px rgba(20,50,35,.04)}
+.message.ai img{display:block;width:100%;max-width:420px;border-radius:12px;margin-top:8px}
+.message.ai a{display:inline-block;color:var(--green-dark);margin:9px 12px 0 0}
+.composer-wrap{position:sticky;bottom:0;background:rgba(255,255,255,.96);padding:12px 0 8px}
+.mode-bar{display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
+.mode-btn{border:1px solid var(--line);border-radius:999px;padding:9px 15px;background:#fff;color:#555;cursor:pointer;font-size:13px}
+.mode-btn.active{background:#e8f8ef;border-color:#bce8cd;color:var(--green-dark);font-weight:700}
+.input-area{display:flex;align-items:center;gap:9px;border:1px solid #e4e9e6;border-radius:26px;padding:7px 8px 7px 17px;box-shadow:var(--shadow);background:#fff}
+#msg{flex:1;min-width:0;border:0;outline:0;padding:10px 0;background:transparent;color:var(--ink);font-size:15px}
+#msg::placeholder{color:#9aa1a8}
+#send{border:0;border-radius:22px;padding:12px 18px;background:linear-gradient(120deg,var(--green),var(--pink));color:#fff;font-weight:700;cursor:pointer}
+#send:disabled{opacity:.55}
+.hint{text-align:center;color:#9aa1a8;font-size:11px;margin:9px 0 0}
+#sidePanel{display:none;position:fixed;inset:0;background:rgba(20,30,25,.25);z-index:1000;cursor:pointer}
+.panel{background:#fff;width:min(310px,85vw);height:100%;padding:22px;box-shadow:var(--shadow);overflow-y:auto;cursor:default}
+.history-item{display:flex;align-items:center;gap:5px;margin:7px 0}
+.history-open{flex:1;min-width:0;text-align:left!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-small{width:auto!important;display:inline-block!important;padding:10px!important;margin:0!important;text-align:center!important;flex-shrink:0}
+.history-heading{margin:18px 0 8px;color:var(--muted);font-size:13px}
+.panel button{display:block;width:100%;padding:13px;margin:8px 0;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff}
+footer{text-align:center;color:#a0a6ad;font-size:12px;padding:10px}
+@media(min-width:650px){
+  .quick-actions{grid-template-columns:1fr 1fr 1fr}
+  .action{flex-direction:column;align-items:flex-start;min-height:130px}
+  .action-icon{margin-bottom:4px}
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="header-left">
-    <button class="menu-open-btn" id="history-open-btn" type="button" title="Eski suhbatlar" aria-label="Eski suhbatlar">☰</button>
-    <div class="brand"><img src="logo.png" alt="IDROX AI"><span class="brand-title">IDROX AI</span></div>
-  </div>
-  <div class="header-actions">
-    <button class="icon-btn" onclick="clearChat()" title="Yangi suhbat">✎</button>
-    <button class="google-btn" id="login-btn" onclick="loginWithGoogle()">Google orqali kirish</button>
-    <div class="user-profile" id="user-profile" onclick="logoutGoogle()"><img id="user-avatar" src="" alt="User"><span id="user-name">Foydalanuvchi</span></div>
-  </div>
-</header>
+<div class="app">
+  <header class="topbar">
+    <button class="icon-btn" aria-label="Menyu" onclick="togglePanel(true)">☰</button>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 100 100" aria-label="IDROX AI logotipi">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#20bd70"/><stop offset="1" stop-color="#ef5aa8"/></linearGradient></defs>
+        <circle cx="50" cy="50" r="46" fill="#f5fff8"/>
+        <g fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round">
+          <path d="M50 13 C70 15 85 30 85 49 C85 69 69 85 50 87"/>
+          <path d="M50 13 C35 23 27 34 27 50 C27 67 36 78 50 87"/>
+          <path d="M21 31 C39 28 56 37 69 50 C79 61 81 72 77 80"/>
+          <path d="M15 51 C30 42 48 43 63 51 C76 58 83 68 84 78"/>
+          <path d="M23 73 C36 58 51 51 67 51 C76 51 83 54 88 60"/>
+        </g><circle cx="50" cy="50" r="7" fill="#21b86b"/>
+      </svg>
+      <div class="brand-name">IDROX <span>AI</span></div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" aria-label="Yangi suhbat" onclick="newChat()">＋</button>
+    </div>
+  </header>
 
-<div id="chat-container">
-  <div class="welcome" id="welcome"><img src="logo.png" alt="IDROX AI"><h2>Salom!</h2><p>IDROX AI tayyor. Men suhbatlarimizni eslab qolaman. Savol bering yoki + tugmasini bosing.</p></div>
+  <main>
+    <section class="welcome" id="welcome">
+      <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+        <defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#20bd70"/><stop offset="1" stop-color="#ef5aa8"/></linearGradient></defs>
+        <circle cx="50" cy="50" r="46" fill="#f5fff8"/>
+        <g fill="none" stroke="url(#g2)" stroke-width="7" stroke-linecap="round">
+          <path d="M50 13 C70 15 85 30 85 49 C85 69 69 85 50 87"/><path d="M50 13 C35 23 27 34 27 50 C27 67 36 78 50 87"/><path d="M21 31 C39 28 56 37 69 50 C79 61 81 72 77 80"/><path d="M15 51 C30 42 48 43 63 51 C76 58 83 68 84 78"/><path d="M23 73 C36 58 51 51 67 51 C76 51 83 54 88 60"/>
+        </g><circle cx="50" cy="50" r="7" fill="#21b86b"/>
+      </svg>
+      <h1>Salom, men <span class="green">IDROX AI</span></h1>
+      <p>Sizga qanday yordam bera olaman?</p>
+    </section>
+
+    <section class="quick-actions" id="quickActions">
+      <button class="action" onclick="chooseMode('image')"><span class="action-icon">▧</span><span><strong>Rasm yaratish</strong><small>Matn orqali tasvir yarating</small></span></button>
+      <button class="action" onclick="chooseMode('text')"><span class="action-icon">✎</span><span><strong>Matn yozish yoki tahrirlash</strong><small>Fikr, xat va matnlarga yordam</small></span></button>
+      <button class="action" onclick="chooseMode('search')"><span class="action-icon">◎</span><span><strong>Internetdan qidirish</strong><small>Internet qidiruvini so‘rash</small></span></button>
+    </section>
+
+    <div id="chat" aria-live="polite"></div>
+
+    <section class="composer-wrap">
+      <div class="mode-bar">
+        <button class="mode-btn active" data-mode="text" onclick="setMode('text')">✎ Matn</button>
+        <button class="mode-btn" data-mode="image" onclick="setMode('image')">▧ Rasm</button>
+        <button class="mode-btn" data-mode="search" onclick="setMode('search')">◎ Internet</button>
+      </div>
+      <div class="input-area">
+        <input id="msg" placeholder="IDROX AI’dan so‘rang..." autocomplete="off">
+        <button id="send" onclick="send()">Yuborish</button>
+      </div>
+      <p class="hint">IDROX AI xato qilishi mumkin. Muhim ma’lumotlarni tekshiring.</p>
+    </section>
+  </main>
+  <footer>IDROX AI © 2026</footer>
 </div>
 
-<div id="image-modal" onclick="closeImageModal(event)">
-  <button id="modal-close" onclick="closeImageModal(event)" title="Yopish">✕</button>
-  <img id="modal-img" src="" alt="Katta rasm">
-</div>
-
-<div class="bottom-area">
-  <div id="preview-box">
-    <img id="preview-img" src="" onclick="openImageModal(this.src)">
-    <button id="remove-img" onclick="removeImage()">✕</button>
+<div id="sidePanel" onclick="if(event.target.id==='sidePanel')togglePanel(false)">
+  <div class="panel" onclick="event.stopPropagation()">
+    <button onclick="togglePanel(false)">✕ Yopish</button>
+    <h3>IDROX AI</h3>
+    <button onclick="newChat()">＋ Yangi suhbat</button>
+    <button onclick="setMode('text');togglePanel(false)">✎ Matn yozish</button>
+    <button onclick="setMode('image');togglePanel(false)">▧ Rasm yaratish</button>
+    <button onclick="setMode('search');togglePanel(false)">◎ Internetdan qidirish</button>
+    <h4 class="history-heading">Oldingi suhbatlar</h4>
+    <div id="historyList"></div>
   </div>
-  <div id="plus-menu">
-    <div class="menu-item" onclick="setMode('image')">🎨 Rasm yaratish</div>
-    <div class="menu-item" onclick="triggerFileUpload()">🖼️ Rasm yuklash (tahlil/tahrir)</div>
-    <div class="menu-item" onclick="setMode('music')">🎵 Musiqa yaratish</div>
-    <div class="menu-item" onclick="setMode('code')">💻 Kod yozish</div>
-    <div class="menu-item" onclick="setMode('search')">🌐 Chuqur tahlil</div>
-  </div>
-  <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleFileSelect(event)">
-  <div class="input-pill">
-    <button id="plus-btn" onclick="togglePlusMenu()">+</button>
-    <div id="mode-chip"></div>
-    <input type="text" id="user-input" placeholder="IDROX AI dan so'rang..." onkeypress="if(event.key==='Enter')sendMessage()">
-    <button id="send-btn" onclick="sendMessage()">➤</button>
-  </div>
-</div>
-
-<div id="history-overlay" onclick="if(event.target===this)closeHistoryPanel()">
-  <aside id="history-panel">
-    <div class="history-head"><strong>Eski suhbatlar</strong><button onclick="closeHistoryPanel()">✕</button></div>
-    <button class="history-new" onclick="startNewConversation()">＋ Yangi suhbat</button>
-    <div id="history-list"></div>
-  </aside>
 </div>
 
 <script>
-const chatContainer=document.getElementById('chat-container');
-const userInput=document.getElementById('user-input');
-const plusMenu=document.getElementById('plus-menu');
-const modeChip=document.getElementById('mode-chip');
-const fileInput=document.getElementById('file-input');
-const previewBox=document.getElementById('preview-box');
-const previewImg=document.getElementById('preview-img');
-const imageModal=document.getElementById('image-modal');
-const modalImg=document.getElementById('modal-img');
-
-const CHATS_KEY='idrox_conversations_v1';
-const LEGACY_KEY='idrox_history';
-let currentMode='text';
-let uploadedImageBase64=null;
+const chat=document.getElementById("chat");
+const input=document.getElementById("msg");
+const button=document.getElementById("send");
+const welcome=document.getElementById("welcome");
+const quickActions=document.getElementById("quickActions");
+const STORAGE_KEY="idrox_ai_conversations_v2";
 let conversations=[];
 let currentChatId=null;
-window.currentUserName='';
+let history=[];
+let currentMode="text";
 
-function makeId(){return 'chat_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);}
-function saveConversations(){
-  try{localStorage.setItem(CHATS_KEY,JSON.stringify(conversations));}
-  catch(e){alert('Suhbatlar xotirasini saqlash uchun joy yetarli emas.');}
+function makeId(){return "chat_"+Date.now()+"_"+Math.random().toString(36).slice(2,8);}
+function activeConversation(){return conversations.find(c=>c.id===currentChatId)||null;}
+
+function saveAll(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(conversations));}
+  catch(e){console.warn("Suhbatlarni saqlab bo‘lmadi:",e);}
 }
-function getCurrentChat(){return conversations.find(c=>c.id===currentChatId)||null;}
-function makeChatTitle(messages){
-  const first=messages.find(m=>m.sender==='user'&&m.content);
-  if(!first)return 'Yangi suhbat';
-  const title=String(first.content).replace(/\s+/g,' ').trim();
-  return title.length>40?title.slice(0,40)+'…':title;
+
+function titleFrom(messages){
+  const first=messages.find(m=>m.role==="user"&&m.content);
+  if(!first)return "Yangi suhbat";
+  const t=String(first.content).replace(/\s+/g," ").trim();
+  return t.length>34?t.slice(0,34)+"…":t;
 }
-function ensureCurrentChat(){
-  let chat=getCurrentChat();
-  if(!chat){
-    chat={id:makeId(),title:'Yangi suhbat',messages:[],updatedAt:Date.now()};
-    conversations.unshift(chat);currentChatId=chat.id;
-  }
-  return chat;
+
+function persistCurrent(){
+  const c=activeConversation();
+  if(!c)return;
+  c.messages=history.slice(-80);
+  if(c.title==="Yangi suhbat")c.title=titleFrom(c.messages);
+  c.updatedAt=Date.now();
+  saveAll();
+  renderHistoryList();
 }
-function saveMessage(sender,content,isImage=false,userImage=null){
-  const chat=ensureCurrentChat();
-  chat.messages.push({sender,content,isImage,userImage,time:Date.now()});
-  if(chat.messages.length>100)chat.messages=chat.messages.slice(-100);
-  if(chat.title==='Yangi suhbat'&&sender==='user')chat.title=makeChatTitle(chat.messages);
-  chat.updatedAt=Date.now();
-  saveConversations();renderHistoryList();
+
+function addHistoryMessage(role,content,kind="text"){
+  history.push({role,content,kind});
+  persistCurrent();
 }
-function migrateOldHistory(){
-  try{
-    const saved=localStorage.getItem(CHATS_KEY);
-    if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed))conversations=parsed;}
-  }catch(e){conversations=[];}
-  if(!conversations.length){
-    try{
-      const old=JSON.parse(localStorage.getItem(LEGACY_KEY)||'[]');
-      if(Array.isArray(old)&&old.length){
-        const chat={id:makeId(),title:'Oldingi suhbat',messages:old.map(m=>({
-          sender:m.sender||(m.role==='assistant'?'ai':'user'),
-          content:m.content||'',isImage:!!m.isImage,userImage:m.userImage||null,time:Date.now()
-        })),updatedAt:Date.now()};
-        chat.title=makeChatTitle(chat.messages);conversations.push(chat);
-      }
-    }catch(e){}
-  }
-  if(!conversations.length)conversations.push({id:makeId(),title:'Yangi suhbat',messages:[],updatedAt:Date.now()});
-  conversations.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  currentChatId=conversations[0].id;
-  saveConversations();
+
+function togglePanel(open){
+  const panel=document.getElementById("sidePanel");
+  panel.style.display=open?"block":"none";
+  if(open)renderHistoryList();
 }
-function openHistoryPanel(){renderHistoryList();document.getElementById('history-overlay').classList.add('open');}
-function closeHistoryPanel(){document.getElementById('history-overlay').classList.remove('open');}
+
 function renderHistoryList(){
-  const list=document.getElementById('history-list');list.innerHTML='';
-  const sorted=[...conversations].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
-  if(!sorted.length){const empty=document.createElement('div');empty.className='history-empty';empty.textContent='Hozircha eski suhbatlar yo‘q.';list.appendChild(empty);return;}
-  sorted.forEach(chat=>{
-    const row=document.createElement('div');row.className='history-row'+(chat.id===currentChatId?' active':'');
-    const title=document.createElement('button');title.className='history-title';title.textContent=chat.title||'Suhbat';title.onclick=()=>openConversation(chat.id);
-    const rename=document.createElement('button');rename.className='history-action';rename.textContent='✎';rename.title='Nomini o‘zgartirish';
-    rename.onclick=()=>{const value=prompt('Suhbat nomi:',chat.title||'Suhbat');if(value&&value.trim()){chat.title=value.trim().slice(0,60);chat.updatedAt=Date.now();saveConversations();renderHistoryList();}};
-    const del=document.createElement('button');del.className='history-action';del.textContent='🗑';del.title='O‘chirish';
-    del.onclick=()=>{if(!confirm('Ushbu suhbat o‘chirilsinmi?'))return;conversations=conversations.filter(c=>c.id!==chat.id);if(currentChatId===chat.id){currentChatId=null;startNewConversation();}else{saveConversations();renderHistoryList();}};
-    row.append(title,rename,del);list.appendChild(row);
+  const list=document.getElementById("historyList");
+  if(!list)return;
+  list.innerHTML="";
+  const ordered=[...conversations].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+
+  if(!ordered.length){
+    const p=document.createElement("p");
+    p.className="history-heading";
+    p.textContent="Hozircha suhbatlar yo‘q.";
+    list.appendChild(p);
+    return;
+  }
+
+  ordered.forEach(c=>{
+    const row=document.createElement("div");
+    row.className="history-item";
+
+    const open=document.createElement("button");
+    open.className="history-open";
+    open.textContent=c.title||"Suhbat";
+    open.onclick=()=>openConversation(c.id);
+
+    const rename=document.createElement("button");
+    rename.className="history-small";
+    rename.textContent="✎";
+    rename.title="Nomini o‘zgartirish";
+    rename.onclick=()=>{
+      const v=prompt("Suhbat nomi:",c.title||"Suhbat");
+      if(v&&v.trim()){
+        c.title=v.trim().slice(0,60);
+        c.updatedAt=Date.now();
+        saveAll();
+        renderHistoryList();
+      }
+    };
+
+    const del=document.createElement("button");
+    del.className="history-small";
+    del.textContent="🗑";
+    del.title="O‘chirish";
+    del.onclick=()=>{
+      if(!confirm("Ushbu suhbat o‘chirilsinmi?"))return;
+      conversations=conversations.filter(x=>x.id!==c.id);
+      if(currentChatId===c.id)newChat();
+      else{
+        saveAll();
+        renderHistoryList();
+      }
+    };
+
+    row.append(open,rename,del);
+    list.appendChild(row);
   });
 }
-function showWelcome(){
-  chatContainer.innerHTML='<div class="welcome" id="welcome"><img src="logo.png" alt="IDROX AI"><h2>Salom!</h2><p>Yangi suhbat boshlandi. Savol bering yoki + tugmasini bosing.</p></div>';
-}
-function openConversation(id){
-  const chat=conversations.find(c=>c.id===id);if(!chat)return;
-  currentChatId=id;chatContainer.innerHTML='';
-  if(!chat.messages||!chat.messages.length)showWelcome();
-  else chat.messages.forEach(m=>renderMessage(m.sender,m.content,m.isImage,m.userImage||null));
-  renderHistoryList();closeHistoryPanel();chatContainer.scrollTop=chatContainer.scrollHeight;
-}
-function startNewConversation(){
-  const chat={id:makeId(),title:'Yangi suhbat',messages:[],updatedAt:Date.now()};
-  conversations.unshift(chat);currentChatId=chat.id;saveConversations();showWelcome();renderHistoryList();closeHistoryPanel();
-  userInput.value='';removeImage();setMode('text');userInput.focus();
-}
-function clearChat(){startNewConversation();}
 
-function openImageModal(src){if(!src)return;modalImg.src=src;imageModal.classList.add('active');}
-function closeImageModal(e){if(!e||e.target===imageModal||e.target.id==='modal-close'){imageModal.classList.remove('active');modalImg.src='';}}
-chatContainer.addEventListener('click',e=>{
-  if(e.target&&e.target.tagName==='IMG'&&!e.target.closest('.welcome'))openImageModal(e.target.src);
-});
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeHistoryPanel();imageModal.classList.remove('active');modalImg.src='';}
-});
-
-function togglePlusMenu(){plusMenu.style.display=plusMenu.style.display==='block'?'none':'block';}
-document.addEventListener('click',e=>{
-  if(!e.target.closest('#plus-btn')&&!e.target.closest('#plus-menu'))plusMenu.style.display='none';
-});
-function setMode(mode){
-  currentMode=mode;plusMenu.style.display='none';
-  if(mode==='image'){modeChip.style.display='flex';modeChip.innerHTML='🎨 Rasm <span onclick="setMode(\'text\')">✕</span>';userInput.placeholder='Qanday rasm chizay?';}
-  else if(mode==='music'){modeChip.style.display='flex';modeChip.innerHTML='🎵 Musiqa <span onclick="setMode(\'text\')">✕</span>';userInput.placeholder='Qanday musiqa yoki qo‘shiq matni kerak?';}
-  else if(mode==='code'){modeChip.style.display='flex';modeChip.innerHTML='💻 Kod <span onclick="setMode(\'text\')">✕</span>';userInput.placeholder='Qanday dastur yoki kod yozay?';}
-  else if(mode==='search'){modeChip.style.display='flex';modeChip.innerHTML='🌐 Tahlil <span onclick="setMode(\'text\')">✕</span>';userInput.placeholder='Nimani chuqur tahlil qilay?';}
-  else{modeChip.style.display='none';modeChip.innerHTML='';userInput.placeholder="IDROX AI dan so'rang...";}
-}
-function triggerFileUpload(){plusMenu.style.display='none';fileInput.click();}
-function compressImage(file,callback){
-  const reader=new FileReader();
-  reader.onload=e=>{
-    const img=new Image();
-    img.onload=()=>{
-      const canvas=document.createElement('canvas');const maxSize=640;let w=img.width,h=img.height;
-      if(w>maxSize||h>maxSize){if(w>h){h=Math.round(h*maxSize/w);w=maxSize;}else{w=Math.round(w*maxSize/h);h=maxSize;}}
-      canvas.width=w;canvas.height=h;canvas.getContext('2d').drawImage(img,0,0,w,h);
-      callback(canvas.toDataURL('image/jpeg',0.72));
-    };
-    img.src=e.target.result;
+function newChat(){
+  const c={
+    id:makeId(),
+    title:"Yangi suhbat",
+    messages:[],
+    updatedAt:Date.now()
   };
-  reader.readAsDataURL(file);
-}
-function handleFileSelect(event){
-  const file=event.target.files[0];if(!file)return;
-  if(!file.type.startsWith('image/')){alert('Iltimos, rasm faylini tanlang.');return;}
-  compressImage(file,data=>{uploadedImageBase64=data;previewImg.src=data;previewBox.style.display='block';userInput.placeholder="Rasm haqida nima so'raysiz?";});
-  event.target.value='';
-}
-function removeImage(){uploadedImageBase64=null;fileInput.value='';previewBox.style.display='none';previewImg.src='';userInput.placeholder="IDROX AI dan so'rang...";}
 
-function loginWithGoogle(){
-  const name=prompt('Ismingizni kiriting:');
-  if(name&&name.trim()){window.currentUserName=name.trim();document.getElementById('login-btn').style.display='none';document.getElementById('user-profile').style.display='flex';document.getElementById('user-name').textContent=window.currentUserName;document.getElementById('user-avatar').src='logo.png';}
+  conversations.unshift(c);
+  currentChatId=c.id;
+  history=[];
+  chat.innerHTML="";
+  welcome.style.display="block";
+  quickActions.style.display="grid";
+  input.value="";
+  togglePanel(false);
+  saveAll();
+  renderHistoryList();
+  input.focus();
 }
-function logoutGoogle(){window.currentUserName='';document.getElementById('user-profile').style.display='none';document.getElementById('login-btn').style.display='flex';}
 
-function renderMessage(sender,content,isImage=false,userImage=null){
-  const welcome=document.getElementById('welcome');if(welcome)welcome.remove();
-  const div=document.createElement('div');div.className='msg '+sender;
-  if(isImage){
-    const label=document.createElement('div');label.textContent='✨ Rasm tayyor:';
-    const img=document.createElement('img');img.src=content;img.className='generated-img';img.alt='Yaratilgan rasm';
-    const link=document.createElement('a');link.href=content;link.download='idrox-ai.jpg';link.target='_blank';link.rel='noopener';link.className='download-btn';link.textContent='⬇️ Yuklab olish';
-    div.append(label
-document.getElementById('history-open-btn').addEventListener('click',function(e){
-  e.preventDefault();
-  e.stopPropagation();
-  openHistoryPanel();
+function openConversation(id){
+  const c=conversations.find(x=>x.id===id);
+  if(!c)return;
+
+  currentChatId=id;
+  history=Array.isArray(c.messages)?c.messages.slice():[];
+  chat.innerHTML="";
+  welcome.style.display=history.length?"none":"block";
+  quickActions.style.display=history.length?"none":"grid";
+
+  history.forEach(m=>{
+    if(m.kind==="image")renderImageMessage(m.content,false);
+    else addMessage(m.content,m.role==="user"?"user":"ai",false);
+  });
+
+  togglePanel(false);
+  chat.scrollTop=chat.scrollHeight;
+  renderHistoryList();
+}
+
+function chooseMode(mode){
+  setMode(mode);
+  input.focus();
+}
+
+function setMode(mode){
+  currentMode=mode;
+
+  document.querySelectorAll(".mode-btn").forEach(b=>{
+    b.classList.toggle("active",b.dataset.mode===mode);
+  });
+
+  input.placeholder=mode==="image"
+    ?"Qanday rasm yaratamiz?"
+    :mode==="search"
+    ?"Internetdan nimani qidiray?"
+    :"IDROX AI’dan so‘rang...";
+}
+
+function addMessage(text,type,save=true){
+  const div=document.createElement("div");
+  div.className="message "+type;
+  div.textContent=text;
+  chat.appendChild(div);
+  chat.scrollTop=chat.scrollHeight;
+
+  if(save)addHistoryMessage(type==="user"?"user":"assistant",text);
+  return div;
+}
+
+function renderImageMessage(url,save=true){
+  const box=document.createElement("div");
+  box.className="message ai";
+
+  const img=document.createElement("img");
+  img.alt="Yaratilgan rasm";
+  img.src=url;
+
+  const a=document.createElement("a");
+  a.href=url;
+  a.target="_blank";
+  a.rel="noopener";
+  a.textContent="Rasmni ochish";
+
+  box.append(img,a);
+  chat.appendChild(box);
+  chat.scrollTop=chat.scrollHeight;
+
+  if(save)addHistoryMessage("assistant",url,"image");
+  return box;
+}
+
+function translate(prompt){
+  let e=prompt;
+  const dict={
+    qizil:"red",mashina:"car",mushuk:"cat",it:"dog",
+    uy:"house",gul:"flower",tog:"mountain",dengiz:"sea",
+    qiz:"woman",bola:"boy",shahar:"city",osmon:"sky",
+    quyosh:"sun",oy:"moon",daraxt:"tree",ot:"horse",
+    qush:"bird",olma:"apple",kitob:"book",telefon:"phone",
+    kompyuter:"computer",robot:"robot",samolyot:"airplane",
+    poezd:"train",kema:"ship",yomgir:"rain",qor:"snow"
+  };
+
+  Object.keys(dict).forEach(k=>{
+    e=e.replace(new RegExp(k,"gi"),dict[k]);
+  });
+
+  return "high quality detailed illustration, clear composition, "+e;
+}
+
+function makeImageUrl(prompt){
+  const seed=Math.floor(Math.random()*999999);
+  return "https://image.pollinations.ai/prompt/"
+    +encodeURIComponent(translate(prompt))
+    +"?width=1024&height=1024&seed="+seed
+    +"&nologo=true&model=flux&enhance=true";
+}
+
+async function send(){
+  const message=input.value.trim();
+  if(!message||button.disabled)return;
+
+  input.value="";
+  button.disabled=true;
+  welcome.style.display="none";
+  quickActions.style.display="none";
+
+  addMessage(message,"user");
+
+  if(currentMode==="image"){
+    const prompt=message.replace(
+      /rasm chiz|rasmini chiz|chiz|draw|generate image/gi,""
+    ).trim()||message;
+
+    const box=addMessage("Rasm tayyorlanmoqda...","ai",false);
+    const img=document.createElement("img");
+    img.alt="Yaratilgan rasm";
+    img.src=makeImageUrl(prompt);
+
+    img.onload=()=>{
+      box.textContent="";
+      box.appendChild(img);
+
+      const a=document.createElement("a");
+      a.href=img.src;
+      a.target="_blank";
+      a.rel="noopener";
+      a.textContent="Rasmni ochish";
+      box.appendChild(a);
+
+      addHistoryMessage("assistant",img.src,"image");
+    };
+
+    img.onerror=()=>{
+      box.textContent="Rasm yaratilmadi. Birozdan keyin qayta urinib ko‘ring.";
+      addHistoryMessage("assistant",box.textContent);
+    };
+
+    button.disabled=false;
+    input.focus();
+    return;
+  }
+
+  const loading=addMessage(
+    currentMode==="search"
+      ?"Savol tayyorlanmoqda..."
+      :"IDROX AI javob yozmoqda...",
+    "ai",
+    false
+  );
+
+  try{
+    let prompt=message;
+
+    if(currentMode==="search"){
+      prompt="Agar internet qidiruvi imkoniyati mavjud bo‘lsa, savolni yangiligi va ishonchli manbalari bo‘yicha tekshir. Manbalar va aniq URLlarni faqat haqiqatda tekshirilgan bo‘lsa keltir. Agar internetga kira olmasang, buni ochiq ayt. Savol: "+message;
+    }
+
+    const response=await fetch("/api/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message:prompt,history:history})
+    });
+
+    const data=await response.json();
+
+    if(!response.ok){
+      throw new Error(data.error||"Server xatosi");
+    }
+
+    loading.textContent=data.reply||"Javob olinmadi.";
+    addHistoryMessage("assistant",loading.textContent);
+
+  }catch(error){
+    loading.textContent="Xatolik yuz berdi. Server yoki API sozlamalarini tekshiring. ("+error.message+")";
+    addHistoryMessage("assistant",loading.textContent);
+  }
+
+  button.disabled=false;
+  input.focus();
+}
+
+input.addEventListener("keydown",e=>{
+  if(e.key==="Enter")send();
 });
 
-document.getElementById('history-overlay').addEventListener('click',function(e){
-  if(e.target===this)closeHistoryPanel();
-});
+(function init(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+    if(Array.isArray(saved))conversations=saved;
+  }catch(e){
+    conversations=[];
+  }
 
-migrateOldHistory();
-openConversation(currentChatId);
+  if(!conversations.length){
+    const c={
+      id:makeId(),
+      title:"Yangi suhbat",
+      messages:[],
+      updatedAt:Date.now()
+    };
+    conversations.push(c);
+  }
+
+  conversations.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  currentChatId=conversations[0].id;
+  saveAll();
+  openConversation(currentChatId);
+})();
 </script>
 </body>
-</html>
+  </html>
