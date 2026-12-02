@@ -11,256 +11,265 @@
     html, body {
       height: 100dvh; width: 100%; background: #ffffff; color: #1f1f1f;
       display: flex; flex-direction: column; overflow: hidden;
-      background-image: radial-gradient(circle at 15% 10%, rgba(0,184,76,0.06), transparent 40%), radial-gradient(circle at 85% 90%, rgba(214,0,178,0.06), transparent 40%);
+      background-image: radial-gradient(circle at 15% 10%, rgba(0,184,76,0.06), transparent 40%),
+                        radial-gradient(circle at 85% 90%, rgba(214,0,178,0.06), transparent 40%);
     }
-    header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(255,255,255,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid #f1f3f4; z-index: 20; flex-shrink: 0; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid #f1f3f4; z-index: 20; flex-shrink: 0;
+    }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
-    .brand-title { font-size: 1.15rem; font-weight: 700; background: linear-gradient(90deg, #111827, #00b84c, #d600b2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .brand-title {
+      font-size: 1.15rem; font-weight: 700;
+      background: linear-gradient(90deg, #00b84c, #d600b2);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
     .header-actions { display: flex; align-items: center; gap: 8px; }
-    .icon-btn { background: #f0f4f9; border: 1px solid #dde3ea; color: #1f1f1f; width: 36px; height: 36px; border-radius: 50%; font-size: 1.05rem; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-    .google-btn { display: flex; align-items: center; gap: 6px; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; padding: 7px 13px; border-radius: 20px; font-size: 0.82rem; font-weight: 600; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-    .user-profile { display: none; align-items: center; gap: 7px; background: #f0f4f9; border: 1px solid #dde3ea; padding: 4px 10px 4px 4px; border-radius: 24px; cursor: pointer; }
+    .icon-btn {
+      background: #f0f4f9; border: 1px solid #dde3ea; color: #1f1f1f;
+      width: 36px; height: 36px; border-radius: 50%; font-size: 1.05rem;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .google-btn {
+      display: flex; align-items: center; gap: 6px; background: #fff; color: #3c4043;
+      border: 1px solid #dadce0; padding: 7px 13px; border-radius: 20px;
+      font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .user-profile {
+      display: none; align-items: center; gap: 7px; background: #f0f4f9;
+      border: 1px solid #dde3ea; padding: 4px 10px 4px 4px; border-radius: 24px; cursor: pointer;
+    }
     .user-profile img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
     .user-profile span { font-size: 0.8rem; font-weight: 500; max-width: 85px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #chat-container { flex: 1; overflow-y: auto; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
+
+    #chat-container {
+      flex: 1; overflow-y: auto; padding: 16px 16px 24px;
+      display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth;
+    }
     .welcome { margin: auto; text-align: center; max-width: 340px; padding: 10px; }
     .welcome img { width: 96px; height: 96px; border-radius: 50%; margin-bottom: 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
     .welcome h2 { font-size: 1.5rem; margin-bottom: 6px; }
     .welcome p { color: #5f6368; font-size: 0.92rem; line-height: 1.45; }
-    .msg { max-width: 85%; padding: 12px 16px; border-radius: 20px; font-size: 0.96rem; line-height: 1.5; word-wrap: break-word; animation: popIn 0.2s ease; }
-    .msg.user { align-self: flex-end; background: #e8f0fe; color: #111827; border-bottom-right-radius: 6px; }
-    .msg.user img.sent-img { max-width: 150px; border-radius: 10px; display: block; margin-top: 6px; }
-    .msg.ai { align-self: flex-start; background: transparent; padding-left: 4px; }
-    .msg.ai img.generated-img { width: 100%; max-width: 320px; border-radius: 16px; margin-top: 8px; border: 1px solid #e5e7eb; display: block; }
-    .download-btn { display: inline-block; margin-top: 8px; padding: 6px 14px; background: rgba(0,184,76,0.1); color: #008a38; border: 1px solid #00b84c; border-radius: 20px; font-size: 0.8rem; font-weight: 600; text-decoration: none; }
-    .bottom-wrapper { padding: 8px 14px 14px; flex-shrink: 0; position: relative; z-index: 25; }
-    .preview-container { display: none; align-items: center; gap: 10px; background: #f0f4f9; border: 1px solid #dde3ea; border-radius: 16px; padding: 6px 12px; margin-bottom: 8px; max-width: fit-content; }
-    .preview-img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
-    .preview-remove { background: #fff; border: 1px solid #e5e7eb; color: #dc2626; width: 22px; height: 22px; border-radius: 50%; font-size: 0.75rem; cursor: pointer; }
-    .pill-bar { display: flex; align-items: center; background: #f0f4f9; border: 1px solid #dde3ea; border-radius: 32px; padding: 6px 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
-    .pill-bar:focus-within { background: #fff; border-color: #1a73e8; }
-    .circle-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(0,0,0,0.04); color: #1f1f1f; font-size: 1.4rem; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
-    .mode-badge { font-size: 0.72rem; padding: 4px 9px; border-radius: 12px; margin-left: 6px; background: #e8f0fe; color: #1a73e8; display: none; white-space: nowrap; font-weight: 600; cursor: pointer; }
-    #user-input { flex: 1; background: transparent; border: none; outline: none; color: #1f1f1f; font-size: 1rem; padding: 8px 10px; min-width: 0; }
-    .send-btn { width: 42px; height: 42px; border-radius: 50%; border: none; background: #1a73e8; color: #fff; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
-    .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.38); z-index: 50; display: none; opacity: 0; transition: opacity 0.25s; }
-    .sheet-backdrop.open { display: block; opacity: 1; }
-    .bottom-sheet { position: fixed; left: 0; right: 0; bottom: 0; background: #ffffff; border-top-left-radius: 28px; border-top-right-radius: 28px; padding: 12px 18px 26px; z-index: 60; transform: translateY(100%); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); box-shadow: 0 -8px 30px rgba(0,0,0,0.12); }
-    .bottom-sheet.open { transform: translateY(0); }
-    .sheet-handle { width: 38px; height: 4px; background: #dadce0; border-radius: 4px; margin: 0 auto 16px; }
-    .sheet-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
-    .s-card { background: #f3f5f8; border: none; border-radius: 20px; padding: 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; color: #1f1f1f; font-size: 0.86rem; font-weight: 500; }
-    .s-card svg { width: 24px; height: 24px; stroke: #1f1f1f; fill: none; stroke-width: 1.8; }
-    .sheet-list { display: flex; flex-direction: column; gap: 4px; }
-    .s-item { display: flex; align-items: center; gap: 14px; background: transparent; border: none; padding: 11px 8px; border-radius: 14px; text-align: left; cursor: pointer; width: 100%; }
-    .s-icon { width: 38px; height: 38px; border-radius: 12px; background: #f3f5f8; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .s-icon svg { width: 20px; height: 20px; stroke: #1f1f1f; fill: none; stroke-width: 1.8; }
-    .s-text h4 { font-size: 0.95rem; font-weight: 600; color: #1f1f1f; margin-bottom: 2px; }
-    .s-text p { font-size: 0.78rem; color: #5f6368; }
-    @keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .msg { max-width: 86%; padding: 12px 16px; border-radius: 20px; font-size: 0.96rem; line-height: 1.5; word-wrap: break-word; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: #e9eef6; color: #1f1f1f; border-bottom-right-radius: 4px; }
+    .msg.ai { align-self: flex-start; background: transparent; color: #1f1f1f; padding: 4px 2px; max-width: 96%; }
+    .msg img { max-width: 100%; border-radius: 14px; margin-top: 8px; display: block; box-shadow: 0 4px 14px rgba(0,0,0,0.1); }
+
+    .bottom-area { padding: 8px 12px 14px; background: #ffffff; flex-shrink: 0; position: relative; }
+    #preview-box { display: none; margin-bottom: 8px; position: relative; width: fit-content; }
+    #preview-box img { height: 64px; border-radius: 12px; border: 2px solid #0b57d0; }
+    #remove-img {
+      position: absolute; top: -6px; right: -6px; background: #d93025; color: #fff;
+      border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; cursor: pointer;
+    }
+
+    #plus-menu {
+      display: none; position: absolute; bottom: 72px; left: 14px;
+      background: #ffffff; border: 1px solid #e0e3e7; border-radius: 18px;
+      padding: 6px; box-shadow: 0 8px 28px rgba(0,0,0,0.14); z-index: 30; min-width: 210px;
+    }
+    .menu-item {
+      display: flex; align-items: center; gap: 10px; padding: 11px 14px;
+      border-radius: 12px; font-size: 0.92rem; font-weight: 500; cursor: pointer; color: #1f1f1f;
+    }
+    .menu-item:active { background: #f0f4f9; }
+
+    .input-pill {
+      display: flex; align-items: center; gap: 6px; background: #f0f4f9;
+      border: 1.5px solid #dde3ea; border-radius: 28px; padding: 5px 6px 5px 8px;
+      transition: 0.2s;
+    }
+    .input-pill:focus-within { background: #fff; border-color: #0b57d0; box-shadow: 0 2px 12px rgba(11,87,208,0.12); }
+    #plus-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: none; background: #ffffff;
+      color: #1f1f1f; font-size: 1.35rem; font-weight: 500; cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    #mode-chip {
+      display: none; align-items: center; gap: 4px; background: #d3e3fd; color: #041e49;
+      padding: 4px 10px; border-radius: 14px; font-size: 0.78rem; font-weight: 600; flex-shrink: 0;
+    }
+    #mode-chip span { cursor: pointer; font-weight: 700; margin-left: 2px; }
+    #user-input {
+      flex: 1; border: none; background: transparent; outline: none;
+      font-size: 0.98rem; color: #1f1f1f; padding: 8px 4px; min-width: 0;
+    }
+    #send-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: none; background: #0b57d0;
+      color: #fff; font-size: 1rem; cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
   </style>
 </head>
 <body>
+
   <header>
     <div class="brand">
-      <img src="logo.png" alt="IDROX AI">
+      <img src="logo.png" alt="IDROX AI" />
       <span class="brand-title">IDROX AI</span>
     </div>
     <div class="header-actions">
       <button class="icon-btn" onclick="clearChat()" title="Yangi suhbat">✎</button>
-      <button class="google-btn" id="login-btn" onclick="signInWithGoogle()">
-        <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+      <button class="google-btn" id="login-btn" onclick="loginWithGoogle()">
+        <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
         Kirish
       </button>
-      <div class="user-profile" id="user-profile" onclick="signOutUser()">
-        <img src="" id="user-avatar">
-        <span id="user-name">Profil</span>
+      <div class="user-profile" id="user-profile" onclick="logoutGoogle()">
+        <img id="user-avatar" src="" alt="User" />
+        <span id="user-name">Foydalanuvchi</span>
       </div>
     </div>
   </header>
 
   <div id="chat-container">
     <div class="welcome" id="welcome">
-      <img src="logo.png" alt="IDROX AI">
-      <h2 id="welcome-title">Salom!</h2>
-      <p>IDROX AI tayyor. Men suhbatlarimizni eslab qolaman. Savol bering yoki <b>+</b> tugmasini bosing.</p>
+      <img src="logo.png" alt="IDROX AI" />
+      <h2>Salom!</h2>
+      <p>IDROX AI tayyor. Men suhbatlarimizni eslab qolaman. Savol bering yoki + tugmasini bosing.</p>
     </div>
   </div>
 
-  <div class="bottom-wrapper">
-    <div class="preview-container" id="image-preview-panel">
-      <img src="" id="image-preview-element" class="preview-img">
-      <span style="font-size: 0.8rem; color: #5f6368;">Rasm tayyor</span>
-      <button class="preview-remove" onclick="removeImage()">✕</button>
+  <div class="bottom-area">
+    <div id="preview-box">
+      <img id="preview-img" src="" />
+      <button id="remove-img" onclick="removeImage()">✕</button>
     </div>
-    <div class="pill-bar">
-      <button class="circle-btn" onclick="openSheet()">+</button>
-      <span class="mode-badge" id="mode-badge" onclick="selectMode('chat')">🎨 Rasm ✕</span>
-      <input type="text" id="user-input" placeholder="IDROX AI dan so'rang..." autocomplete="off" onkeypress="if(event.key==='Enter') sendMessage()">
-      <button class="send-btn" onclick="sendMessage()">➤</button>
-    </div>
-  </div>
 
-  <input type="file" id="gallery-input" accept="image/*" style="display:none;" onchange="handleImageUpload(event)">
-  <input type="file" id="camera-input" accept="image/*" capture="environment" style="display:none;" onchange="handleImageUpload(event)">
-  <input type="file" id="file-input" style="display:none;" onchange="handleFileUpload(event)">
-
-  <div class="sheet-backdrop" id="sheet-backdrop" onclick="closeSheet()"></div>
-  <div class="bottom-sheet" id="bottom-sheet">
-    <div class="sheet-handle"></div>
-    <div class="sheet-cards">
-      <button class="s-card" onclick="closeSheet(); document.getElementById('gallery-input').click()">
-        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-        <span>Suratlar</span>
-      </button>
-      <button class="s-card" onclick="closeSheet(); document.getElementById('camera-input').click()">
-        <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        <span>Kamera</span>
-      </button>
-      <button class="s-card" onclick="closeSheet(); document.getElementById('file-input').click()">
-        <svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-        <span>Fayllar</span>
-      </button>
+    <div id="plus-menu">
+      <div class="menu-item" onclick="setMode('image')">🎨 Rasm yaratish</div>
+      <div class="menu-item" onclick="triggerFileUpload()">🖼️ Rasm yuklash (tahlil/tahrir)</div>
     </div>
-    <div class="sheet-list">
-      <button class="s-item" onclick="selectMode('draw')">
-        <div class="s-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/></svg></div>
-        <div class="s-text"><h4>Rasmlar yaratish</h4><p>Vizuallashtiring va tahrirlang</p></div>
-      </button>
-      <button class="s-item" onclick="selectMode('video')">
-        <div class="s-icon"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9l5 3-5 3V9z"/></svg></div>
-        <div class="s-text"><h4>Video yaratish</h4><p>G'oyalarni jonlantiring</p></div>
-      </button>
-      <button class="s-item" onclick="selectMode('music')">
-        <div class="s-icon"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
-        <div class="s-text"><h4>Musiqa yaratish</h4><p>Audio treklar yarating</p></div>
-      </button>
-      <button class="s-item" onclick="selectMode('canvas')">
-        <div class="s-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M17 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-2"/></svg></div>
-        <div class="s-text"><h4>Canvas</h4><p>Kod yozing, slaydlar yarating</p></div>
-      </button>
+
+    <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleFileSelect(event)" />
+
+    <div class="input-pill">
+      <button id="plus-btn" onclick="togglePlusMenu()">+</button>
+      <div id="mode-chip">🎨 Rasm <span onclick="setMode('text')">✕</span></div>
+      <input type="text" id="user-input" placeholder="IDROX AI dan so'rang..." onkeypress="if(event.key==='Enter') sendMessage()" />
+      <button id="send-btn" onclick="sendMessage()">➤</button>
     </div>
   </div>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyDye52IV28tA3QqdyZMfU63pe2oIVfIwXg",
-      authDomain: "idrox-ai.firebaseapp.com",
-      projectId: "idrox-ai",
-      storageBucket: "idrox-ai.firebasestorage.app",
-      messagingSenderId: "620743563503",
-      appId: "1:620743563503:web:4da90d7ab2befc1c2ee31a",
-      measurementId: "G-1C2EMRJLVE"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const provider = new GoogleAuthProvider();
-
-    window.signInWithGoogle = async () => {
-      try { await signInWithPopup(auth, provider); }
-      catch (e) { alert("Kirishda xatolik: " + e.message); }
-    };
-
-    window.signOutUser = async () => {
-      if (confirm("Akkauntdan chiqmoqchimisiz?")) await signOut(auth);
-    };
-
-    onAuthStateChanged(auth, (user) => {
-      const loginBtn = document.getElementById('login-btn');
-      const userProfile = document.getElementById('user-profile');
-      const welcomeTitle = document.getElementById('welcome-title');
-      if (user) {
-        loginBtn.style.display = 'none';
-        userProfile.style.display = 'flex';
-        document.getElementById('user-avatar').src = user.photoURL || 'logo.png';
-        const firstName = (user.displayName || 'Do\'stim').split(' ')[0];
-        document.getElementById('user-name').innerText = firstName;
-        window.currentUserName = user.displayName || firstName;
-        if (welcomeTitle) welcomeTitle.innerText = `Salom, ${firstName}!`;
-      } else {
-        loginBtn.style.display = 'flex';
-        userProfile.style.display = 'none';
-        window.currentUserName = '';
-        if (welcomeTitle) welcomeTitle.innerText = 'Salom!';
-      }
-    });
-  </script>
 
   <script>
-    let currentMode = 'chat', uploadedImageBase64 = null;
-    let chatHistory = JSON.parse(localStorage.getItem('idrox_history') || '[]');
     const chatContainer = document.getElementById('chat-container');
     const userInput = document.getElementById('user-input');
-    const modeBadge = document.getElementById('mode-badge');
-    const previewPanel = document.getElementById('image-preview-panel');
-    const previewElement = document.getElementById('image-preview-element');
+    const plusMenu = document.getElementById('plus-menu');
+    const modeChip = document.getElementById('mode-chip');
+    const fileInput = document.getElementById('file-input');
+    const previewBox = document.getElementById('preview-box');
+    const previewImg = document.getElementById('preview-img');
 
-    // Oldingi suhbatlarni tiklash (Memory)
+    let currentMode = 'text';
+    let uploadedImageBase64 = null;
+    let chatHistory = JSON.parse(localStorage.getItem('idrox_history') || '[]');
+    window.currentUserName = '';
+
     window.addEventListener('DOMContentLoaded', () => {
       if (chatHistory.length > 0) {
+        const welcome = document.getElementById('welcome');
+        if (welcome) welcome.remove();
         chatHistory.forEach(item => renderMessage(item.sender, item.content, item.isImage));
       }
     });
 
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', () => {
-        document.body.style.height = window.visualViewport.height + 'px';
-        chatContainer.scrollTop = chatContainer.scrollHeight;
-      });
+    function togglePlusMenu() {
+      plusMenu.style.display = plusMenu.style.display === 'block' ? 'none' : 'block';
     }
 
-    function openSheet() { document.getElementById('sheet-backdrop').classList.add('open'); document.getElementById('bottom-sheet').classList.add('open'); }
-    function closeSheet() { document.getElementById('sheet-backdrop').classList.remove('open'); document.getElementById('bottom-sheet').classList.remove('open'); }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#plus-btn') && !e.target.closest('#plus-menu')) {
+        plusMenu.style.display = 'none';
+      }
+    });
 
-    function selectMode(mode) {
-      currentMode = mode; closeSheet();
-      const labels = { draw: '🎨 Rasm ✕', video: '🎬 Video ✕', music: '🎵 Musiqa ✕', canvas: '💻 Canvas ✕' };
-      const placeholders = { chat: "IDROX AI dan so'rang...", draw: "Qanday rasm chizay?...", video: "Video g'oyasini yozing...", music: "Qanday musiqa yaratay?...", canvas: "Kod yoki matn mavzusini yozing..." };
-      modeBadge.style.display = mode === 'chat' ? 'none' : 'inline-block';
-      if (mode !== 'chat') modeBadge.innerText = labels[mode];
-      userInput.placeholder = placeholders[mode];
-      userInput.focus();
+    function setMode(mode) {
+      currentMode = mode;
+      plusMenu.style.display = 'none';
+      if (mode === 'image') {
+        modeChip.style.display = 'flex';
+        userInput.placeholder = "Qanday rasm chizay?";
+      } else {
+        modeChip.style.display = 'none';
+        userInput.placeholder = "IDROX AI dan so'rang...";
+      }
     }
 
-    function handleImageUpload(e) {
-      const file = e.target.files[0]; if (!file) return;
+    function triggerFileUpload() {
+      plusMenu.style.display = 'none';
+      fileInput.click();
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => { uploadedImageBase64 = ev.target.result; previewElement.src = uploadedImageBase64; previewPanel.style.display = 'flex'; };
+      reader.onload = (e) => {
+        uploadedImageBase64 = e.target.result;
+        previewImg.src = uploadedImageBase64;
+        previewBox.style.display = 'block';
+        userInput.placeholder = "Rasmni nima qilay? (masalan: fonini o'zgartir)";
+      };
       reader.readAsDataURL(file);
     }
 
-    function handleFileUpload(e) {
-      const file = e.target.files[0]; if (!file) return;
-      if (file.type.startsWith('image/')) { handleImageUpload(e); return; }
-      userInput.value = `[Fayl: ${file.name}] `; userInput.focus();
+    function removeImage() {
+      uploadedImageBase64 = null;
+      fileInput.value = '';
+      previewBox.style.display = 'none';
+      userInput.placeholder = "IDROX AI dan so'rang...";
     }
 
-    function removeImage() { uploadedImageBase64 = null; previewPanel.style.display = 'none'; }
-
     function clearChat() {
-      if (confirm("Suhbat xotirasini tozalaysizmi?")) {
-        chatHistory = [];
-        localStorage.removeItem('idrox_history');
-        chatContainer.innerHTML = '';
-        removeImage();
+      chatHistory = [];
+      localStorage.removeItem('idrox_history');
+      chatContainer.innerHTML = `
+        <div class="welcome" id="welcome">
+          <img src="logo.png" alt="IDROX AI" />
+          <h2>Salom!</h2>
+          <p>Yangi suhbat boshlandi. Savol bering yoki + tugmasini bosing.</p>
+        </div>
+      `;
+    }
+
+    function loginWithGoogle() {
+      const name = prompt("Ismingizni kiriting:");
+      if (name && name.trim()) {
+        window.currentUserName = name.trim();
+        document.getElementById('login-btn').style.display = 'none';
+        document.getElementById('user-profile').style.display = 'flex';
+        document.getElementById('user-name').textContent = window.currentUserName;
+        document.getElementById('user-avatar').src = 'logo.png';
       }
+    }
+
+    function logoutGoogle() {
+      window.currentUserName = '';
+      document.getElementById('user-profile').style.display = 'none';
+      document.getElementById('login-btn').style.display = 'flex';
     }
 
     function renderMessage(sender, content, isImage = false, userImage = null) {
-      const welcome = document.getElementById('welcome'); if (welcome) welcome.remove();
-      const div = document.createElement('div'); div.className = `msg ${sender}`;
+      const welcome = document.getElementById('welcome');
+      if (welcome) welcome.remove();
+      const div = document.createElement('div');
+      div.className = `msg ${sender}`;
       if (isImage) {
-        div.innerHTML = `<div>✨ Rasm tayyor:</div><img src="${content}" class="generated-img" /><a href="${content}" target="_blank" class="download-btn">⬇️ Yuklab olish</a>`;
+        div.innerHTML = `<div>✨ Rasm tayyor:</div><img src="${content}" class="generated-img" />`;
       } else {
-        div.innerText = content;
-        if (userImage) { const img = document.createElement('img'); img.src = userImage; img.className = 'sent-img'; div.appendChild(img); }
+        div.textContent = content;
+        if (userImage) {
+          const img = document.createElement('img');
+          img.src = userImage;
+          div.appendChild(img);
+        }
       }
-      chatContainer.appendChild(div); chatContainer.scrollTop = chatContainer.scrollHeight; return div;
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      return div;
     }
 
     function addMessage(sender, content, isImage = false, userImage = null) {
@@ -272,13 +281,18 @@
     }
 
     async function sendMessage() {
-      const text = userInput.value.trim(); if (!text && !uploadedImageBase64) return;
+      const text = userInput.value.trim();
+      if (!text && !uploadedImageBase64) return;
       addMessage('user', text || "Rasm yuborildi", false, uploadedImageBase64);
-      const sendImage = uploadedImageBase64; removeImage(); userInput.value = '';
-      const loading = renderMessage('ai', sendImage ? '🎨 Rasm qayta ishlanmoqda...' : (currentMode === 'draw' ? '🎨 Rasm chizilmoqda...' : '⚡ Javob yozilmoqda...'));
+      const sendImage = uploadedImageBase64;
+      removeImage();
+      userInput.value = '';
+      const loading = renderMessage('ai', sendImage ? '🎨 Rasm qayta ishlanmoqda...' : '⏳ Yozmoqda...');
+
       try {
         const res = await fetch('/api/chat', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: text,
             type: sendImage ? "edit" : currentMode,
@@ -287,12 +301,37 @@
             userName: window.currentUserName || ''
           })
         });
-        const data = await res.json(); loading.remove();
-        if (data.error) renderMessage('ai', '⚠️ ' + data.error);
-        else if (data.type === 'image') addMessage('ai', data.result, true);
-        else addMessage('ai', data.result);
-      } catch (e) { loading.remove(); renderMessage('ai', '⚠️ Hozircha AI miyasi ulanmagan.'); }
+
+        const rawText = await res.text();
+        loading.remove();
+
+        let data = {};
+        try {
+          data = JSON.parse(rawText);
+        } catch (err) {
+          data = { error: 'Server javobi (' + res.status + '): ' + rawText.slice(0, 150) };
+        }
+
+        const aiAnswer =
+          data.result ||
+          data.reply ||
+          data.text ||
+          data.message ||
+          data.response ||
+          data.answer ||
+          (data.error ? '⚠️ ' + data.error : '⚠️ Bo‘sh javob keldi (' + res.status + '): ' + JSON.stringify(data));
+
+        if (data.type === 'image' && data.result) {
+          addMessage('ai', data.result, true);
+        } else {
+          addMessage('ai', aiAnswer);
+        }
+      } catch (e) {
+        loading.remove();
+        renderMessage('ai', '⚠️ Tarmoq xatosi: ' + (e.message || 'Serverga ulanib bo‘lmadi'));
+      }
     }
   </script>
 </body>
-</html>
+  </html>
+  
