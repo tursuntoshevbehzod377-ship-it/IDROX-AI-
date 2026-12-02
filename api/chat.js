@@ -13,7 +13,27 @@ export default async function handler(req, res) {
     const { message, history, type, image, userName } = body;
     const text = (message || '').trim();
 
-    // Avtomatik rasm chizish so'rovini aniqlash (+ tugmasi bosilmagan bo'lsa ham)
+    // Groq hisobidagi mavjud matnli modelni olamiz
+    const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { 'Authorization': `Bearer ${apiKey}` }
+    });
+    const modelsData = await modelsRes.json();
+    const availableIds = (modelsData.data || []).map((m) => m.id);
+
+    const preferredTextModels = [
+      'openai/gpt-oss-120b',
+      'qwen/qwen3.8-27b',
+      'openai/gpt-oss-20b',
+      'llama-3.3-70b-versatile',
+      'llama-3.1-8b-instant'
+    ];
+
+    const textModel =
+      preferredTextModels.find((id) => availableIds.includes(id)) ||
+      availableIds.find((id) => !id.includes('whisper') && !id.includes('guard') && !id.includes('orpheus')) ||
+      'openai/gpt-oss-20b';
+
+    // Avtomatik rasm chizish so'rovini aniqlash
     const lowerText = text.toLowerCase();
     const isAutoImageRequest =
       !image &&
@@ -21,7 +41,7 @@ export default async function handler(req, res) {
       (type === 'image' ||
         /(rasm(ini|ni)?\s*(chiz|yarat|yasab|tayyorla)|chizib\s*ber|yaratib\s*ber)/i.test(lowerText));
 
-    // 1. BEPUL RASM YARATISH (Pollinations AI + Groq tarjimon)
+    // 1. BEPUL RASM YARATISH (Mavjud Groq modeli tarjima qiladi -> Pollinations chizadi)
     if (isAutoImageRequest) {
       if (!text) {
         return res.status(400).json({ error: 'Qanday rasm chizish kerakligini yozing!' });
@@ -37,16 +57,16 @@ export default async function handler(req, res) {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            model: 'llama-3.1-8b-instant',
+            model: textModel,
             messages: [
               {
                 role: 'system',
                 content:
-                  'Convert the user request into a detailed, vivid English prompt for an AI image generator (remove words like "draw", "chiz", "rasmini chiz"). Output ONLY the English visual description.'
+                  'Translate the user request into a clear, detailed English prompt for an image generator. Remove command words like "rasmini chiz", "chizib ber", "draw". Output ONLY the English visual description, nothing else.'
               },
               { role: 'user', content: englishPrompt }
             ],
-            temperature: 0.4
+            temperature: 0.3
           })
         });
         const transData = await transRes.json();
@@ -63,53 +83,22 @@ export default async function handler(req, res) {
       });
     }
 
-    // Groq'da mavjud barcha modellarni olamiz
-    const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
-      headers: { 'Authorization': `Bearer ${apiKey}` }
-    });
-    const modelsData = await modelsRes.json();
-    const availableIds = (modelsData.data || []).map((m) => m.id);
-
-    // 2. YUKLANGAN RASMNI TAHLIL QILISH (Mavjud Vision modelni avtomatik tanlaydi)
+    // 2. YUKLANGAN RASMNI BEPUL TAHLIL QILISH (Pollinations Vision + Groq o'zbekcha tahlil)
     if (image) {
-      const visionPrompt = text
-        ? text
-        : 'Ushbu rasmda nimalar tasvirlangan? Batafsil va tushunarli o‘zbek tilida tahlil qilib ber.';
+      const userQuestion = text || 'Ushbu rasmda nimalar tasvirlangan? Batafsil tushuntirib ber.';
 
-      const visionCandidates = [
-        'llama-3.2-90b-vision-preview',
-        'llama-3.2-11b-vision-preview',
-        'meta-llama/llama-4-maverick-17b-128e-instruct',
-        'meta-llama/llama-4-scout-17b-16e-instruct'
-      ];
-
-      const visionModel =
-        visionCandidates.find((id) => availableIds.includes(id)) ||
-        availableIds.find((id) => id.includes('vision') || id.includes('llama-4'));
-
-      if (!visionModel) {
-        return res.status(400).json({
-          error:
-            'Groq hisobingizda rasm tahlil qiluvchi (Vision) model yoqilmagan. Mavjud modellar: ' +
-            availableIds.join(', ')
-        });
-      }
-
-      const visionRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      const visionRes = await fetch('https://text.pollinations.ai/openai', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: visionModel,
+          model: 'openai',
           messages: [
             {
               role: 'user',
               content: [
                 {
                   type: 'text',
-                  text: `Sen IDROX AI yordamchisisan. Quyidagi rasmni tahlil qilib, foydalanuvchiga ravon o‘zbek tilida javob ber: ${visionPrompt}`
+                  text: `Describe everything in this image in full detail and answer this question in Uzbek: ${userQuestion}`
                 },
                 {
                   type: 'image_url',
@@ -117,28 +106,62 @@ export default async function handler(req, res) {
                 }
               ]
             }
-          ],
-          temperature: 0.6,
-          max_tokens: 1024
+          ]
         })
       });
 
-      const visionData = await visionRes.json();
+      const visionRaw = await visionRes.text();
+      let visionText = '';
 
-      if (!visionRes.ok) {
-        return res.status(visionRes.status).json({
-          error: visionData?.error?.message || 'Rasmni tahlil qilishda xatolik yuz berdi'
-        });
+      try {
+        const parsed = JSON.parse(visionRaw);
+        visionText = parsed.choices?.[0]?.message?.content || '';
+      } catch (e) {
+        visionText = visionRaw;
       }
 
-      const analysis = visionData.choices?.[0]?.message?.content || 'Rasm tahlili olinmadi.';
+      if (!visionText || visionText.length < 5) {
+        return res.status(500).json({ error: 'Rasmni o‘qib bo‘lmadi, boshqa kichikroq rasm yuklab ko‘ring.' });
+      }
+
+      // Natijani Groq orqali chiroyli o'zbek tiliga sayqallaymiz
+      try {
+        const polishRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: textModel,
+            messages: [
+              {
+                role: 'system',
+                content:
+                  'Sen IDROX AI yordamchisisan. Quyidagi rasm tahlili ma’lumotlari asosida foydalanuvchiga ravon, chiroyli va tushunarli o‘zbek tilida javob yoz.'
+              },
+              {
+                role: 'user',
+                content: `Foydalanuvchi savoli: ${userQuestion}\n\nRasm haqida ma’lumot: ${visionText}`
+              }
+            ],
+            temperature: 0.6
+          })
+        });
+        const polishData = await polishRes.json();
+        const finalUzbek = polishData.choices?.[0]?.message?.content?.trim();
+        if (finalUzbek) {
+          return res.status(200).json({ type: 'text', result: finalUzbek });
+        }
+      } catch (e) {}
+
       return res.status(200).json({
         type: 'text',
-        result: analysis
+        result: visionText
       });
     }
 
-    // 3. ODDIY MATNLI SUHBAT (Xotira bilan)
+    // 3. ODDIY MATNLI SUHBAT
     const userIntro = userName ? ` Foydalanuvchining ismi: ${userName}.` : '';
     let chatMessages = [
       {
@@ -167,19 +190,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Xabar bo‘sh' });
     }
 
-    const preferred = [
-      'llama-3.3-70b-versatile',
-      'qwen/qwen3-32b',
-      'llama-3.1-8b-instant',
-      'openai/gpt-oss-120b',
-      'openai/gpt-oss-20b'
-    ];
-
-    const selectedModel =
-      preferred.find((id) => availableIds.includes(id)) ||
-      availableIds.find((id) => !id.includes('whisper') && !id.includes('guard')) ||
-      'llama-3.1-8b-instant';
-
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -187,7 +197,7 @@ export default async function handler(req, res) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: selectedModel,
+        model: textModel,
         messages: chatMessages,
         temperature: 0.7
       })
@@ -210,4 +220,4 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(500).json({ error: error.message || 'Serverda xatolik yuz berdi' });
   }
-                     }
+        }
