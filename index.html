@@ -58,6 +58,7 @@
     .msg.user { align-self: flex-end; background: #e9eef6; color: #1f1f1f; border-bottom-right-radius: 4px; }
     .msg.ai { align-self: flex-start; background: transparent; color: #1f1f1f; padding: 4px 2px; max-width: 96%; }
     .msg img { max-width: 100%; border-radius: 14px; margin-top: 8px; display: block; box-shadow: 0 4px 14px rgba(0,0,0,0.1); }
+    .msg audio { width: 100%; margin-top: 8px; border-radius: 12px; }
 
     .bottom-area { padding: 8px 12px 14px; background: #ffffff; flex-shrink: 0; position: relative; }
     #preview-box { display: none; margin-bottom: 8px; position: relative; width: fit-content; }
@@ -70,7 +71,7 @@
     #plus-menu {
       display: none; position: absolute; bottom: 72px; left: 14px;
       background: #ffffff; border: 1px solid #e0e3e7; border-radius: 18px;
-      padding: 6px; box-shadow: 0 8px 28px rgba(0,0,0,0.14); z-index: 30; min-width: 210px;
+      padding: 6px; box-shadow: 0 8px 28px rgba(0,0,0,0.14); z-index: 30; min-width: 230px;
     }
     .menu-item {
       display: flex; align-items: center; gap: 10px; padding: 11px 14px;
@@ -142,13 +143,16 @@
     <div id="plus-menu">
       <div class="menu-item" onclick="setMode('image')">🎨 Rasm yaratish</div>
       <div class="menu-item" onclick="triggerFileUpload()">🖼️ Rasm yuklash (tahlil/tahrir)</div>
+      <div class="menu-item" onclick="setMode('music')">🎵 Musiqa yaratish</div>
+      <div class="menu-item" onclick="setMode('code')">💻 Kod yozish</div>
+      <div class="menu-item" onclick="setMode('search')">🌐chuqur tahlil</div>
     </div>
 
     <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleFileSelect(event)" />
 
     <div class="input-pill">
       <button id="plus-btn" onclick="togglePlusMenu()">+</button>
-      <div id="mode-chip">🎨 Rasm <span onclick="setMode('text')">✕</span></div>
+      <div id="mode-chip"></div>
       <input type="text" id="user-input" placeholder="IDROX AI dan so'rang..." onkeypress="if(event.key==='Enter') sendMessage()" />
       <button id="send-btn" onclick="sendMessage()">➤</button>
     </div>
@@ -191,9 +195,23 @@
       plusMenu.style.display = 'none';
       if (mode === 'image') {
         modeChip.style.display = 'flex';
+        modeChip.innerHTML = '🎨 Rasm <span onclick="setMode(\'text\')">✕</span>';
         userInput.placeholder = "Qanday rasm chizay?";
+      } else if (mode === 'music') {
+        modeChip.style.display = 'flex';
+        modeChip.innerHTML = '🎵 Musiqa <span onclick="setMode(\'text\')">✕</span>';
+        userInput.placeholder = "Qanday musiqa yoki qo‘shiq matni kerak?";
+      } else if (mode === 'code') {
+        modeChip.style.display = 'flex';
+        modeChip.innerHTML = '💻 Kod <span onclick="setMode(\'text\')">✕</span>';
+        userInput.placeholder = "Qanday dastur yoki kod yozay?";
+      } else if (mode === 'search') {
+        modeChip.style.display = 'flex';
+        modeChip.innerHTML = '🌐 Tahlil <span onclick="setMode(\'text\')">✕</span>';
+        userInput.placeholder = "Nimani chuqur tahlil qilay?";
       } else {
         modeChip.style.display = 'none';
+        modeChip.innerHTML = '';
         userInput.placeholder = "IDROX AI dan so'rang...";
       }
     }
@@ -211,7 +229,7 @@
         uploadedImageBase64 = e.target.result;
         previewImg.src = uploadedImageBase64;
         previewBox.style.display = 'block';
-        userInput.placeholder = "Rasmni nima qilay? (masalan: fonini o'zgartir)";
+        userInput.placeholder = "Rasm haqida nima so'raysiz?";
       };
       reader.readAsDataURL(file);
     }
@@ -275,63 +293,5 @@
     function addMessage(sender, content, isImage = false, userImage = null) {
       const div = renderMessage(sender, content, isImage, userImage);
       chatHistory.push({ sender, content, isImage });
-      if (chatHistory.length > 30) chatHistory = chatHistory.slice(-30);
-      localStorage.setItem('idrox_history', JSON.stringify(chatHistory));
-      return div;
-    }
-
-    async function sendMessage() {
-      const text = userInput.value.trim();
-      if (!text && !uploadedImageBase64) return;
-      addMessage('user', text || "Rasm yuborildi", false, uploadedImageBase64);
-      const sendImage = uploadedImageBase64;
-      removeImage();
-      userInput.value = '';
-      const loading = renderMessage('ai', sendImage ? '🎨 Rasm qayta ishlanmoqda...' : '⏳ Yozmoqda...');
-
-      try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: text,
-            type: sendImage ? "edit" : currentMode,
-            image: sendImage,
-            history: chatHistory.slice(-12),
-            userName: window.currentUserName || ''
-          })
-        });
-
-        const rawText = await res.text();
-        loading.remove();
-
-        let data = {};
-        try {
-          data = JSON.parse(rawText);
-        } catch (err) {
-          data = { error: 'Server javobi (' + res.status + '): ' + rawText.slice(0, 150) };
-        }
-
-        const aiAnswer =
-          data.result ||
-          data.reply ||
-          data.text ||
-          data.message ||
-          data.response ||
-          data.answer ||
-          (data.error ? '⚠️ ' + data.error : '⚠️ Bo‘sh javob keldi (' + res.status + '): ' + JSON.stringify(data));
-
-        if (data.type === 'image' && data.result) {
-          addMessage('ai', data.result, true);
-        } else {
-          addMessage('ai', aiAnswer);
-        }
-      } catch (e) {
-        loading.remove();
-        renderMessage('ai', '⚠️ Tarmoq xatosi: ' + (e.message || 'Serverga ulanib bo‘lmadi'));
-      }
-    }
-  </script>
-</body>
-  </html>
-  
+      if (chatHistory.length > 30) chat
+    
