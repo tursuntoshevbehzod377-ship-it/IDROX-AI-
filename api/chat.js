@@ -41,6 +41,28 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Xabar bo‘sh' });
     }
 
+    // Groq'dagi mavjud faol modellarni avtomatik olish
+    const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { 'Authorization': `Bearer ${apiKey}` }
+    });
+    const modelsData = await modelsRes.json();
+    const availableIds = (modelsData.data || []).map((m) => m.id);
+
+    const preferred = [
+      'llama-3.3-70b-versatile',
+      'meta-llama/llama-4-scout-17b-16e-instruct',
+      'meta-llama/llama-4-maverick-17b-128e-instruct',
+      'qwen/qwen3-32b',
+      'llama-3.1-8b-instant',
+      'openai/gpt-oss-120b',
+      'openai/gpt-oss-20b'
+    ];
+
+    const selectedModel =
+      preferred.find((id) => availableIds.includes(id)) ||
+      availableIds.find((id) => !id.includes('whisper') && !id.includes('guard')) ||
+      'llama-3.1-8b-instant';
+
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -48,7 +70,7 @@ export default async function handler(req, res) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
+        model: selectedModel,
         messages: chatMessages,
         temperature: 0.7
       })
@@ -67,4 +89,4 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(500).json({ error: error.message || 'Serverda xatolik yuz berdi' });
   }
-                     }
+      }
