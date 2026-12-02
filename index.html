@@ -284,4 +284,43 @@ function renderMessage(sender,content,isImage=false,userImage=null){
     div.append(label,img,link);
   }else{
     div.textContent=content;
-    if(userImage){const img
+    if(userImage){const img=document.createElement('img');img.src=userImage;img.alt='Yuklangan rasm';div.appendChild(img);}
+  }
+  chatContainer.appendChild(div);chatContainer.scrollTop=chatContainer.scrollHeight;return div;
+}
+function addMessage(sender,content,isImage=false,userImage=null){
+  const div=renderMessage(sender,content,isImage,userImage);
+  const chat=ensureCurrentChat();chat.messages.push({sender,content,isImage,userImage,time:Date.now()});
+  if(chat.messages.length>100)chat.messages=chat.messages.slice(-100);
+  if(chat.title==='Yangi suhbat'&&sender==='user')chat.title=makeChatTitle(chat.messages);
+  chat.updatedAt=Date.now();saveConversations();renderHistoryList();return div;
+}
+async function sendMessage(){
+  const text=userInput.value.trim();if(!text&&!uploadedImageBase64)return;
+  const sendImage=uploadedImageBase64;
+  addMessage('user',text||'Rasm yuborildi',false,sendImage);
+  removeImage();userInput.value='';
+  const loading=renderMessage('ai',sendImage?'🖼️ Rasm tahlil qilinmoqda...':(currentMode==='image'?'🎨 Rasm chizilmoqda...':'⏳ Yozmoqda...'));
+  let promptToSend=text;
+  if(!sendImage&&currentMode==='music'&&text)promptToSend=`Musiqa yaratuvchi sifatida ushbu mavzuda qo‘shiq matni, akkordlar va musiqa uslubini yaratib ber: ${text}`;
+  else if(!sendImage&&currentMode==='code'&&text)promptToSend=`Tajribali dasturchi sifatida ushbu vazifa uchun to‘liq, ishlaydigan kod va tushuntirish yoz: ${text}`;
+  else if(!sendImage&&currentMode==='search'&&text)promptToSend=`Quyidagi mavzuni har tomonlama chuqur va batafsil tahlil qilib ber: ${text}`;
+  try{
+    const chat=ensureCurrentChat();
+    const history=chat.messages.filter(m=>!m.isImage).slice(-12).map(m=>({sender:m.sender,content:m.content,isImage:false}));
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      message:promptToSend,type:sendImage?'edit':currentMode,image:sendImage,history,userName:window.currentUserName||''
+    })});
+    const raw=await res.text();loading.remove();let data={};
+    try{data=JSON.parse(raw);}catch(e){data={error:'Server javobi ('+res.status+'): '+raw.slice(0,150)};}
+    const answer=data.result||data.reply||data.text||data.message||data.response||data.answer||(data.error?'⚠️ '+data.error:'⚠️ Bo‘sh javob keldi ('+res.status+').');
+    if(data.type==='image'&&data.result)addMessage('ai',data.result,true);
+    else addMessage('ai',answer);
+  }catch(e){loading.remove();addMessage('ai','⚠️ Tarmoq xatosi: '+(e.message||'Serverga ulanib bo‘lmadi'));}
+}
+
+migrateOldHistory();
+openConversation(currentChatId);
+</script>
+</body>
+</html>
