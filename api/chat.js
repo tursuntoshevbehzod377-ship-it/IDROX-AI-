@@ -9,7 +9,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { message, messages, history } = req.body || {};
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const message = body.message || body.prompt || body.text || body.input || '';
+    const messages = body.messages;
+    const history = body.history;
 
     let chatMessages = [
       {
@@ -41,7 +44,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Xabar bo‘sh' });
     }
 
-    // Groq'dagi mavjud faol modellarni avtomatik olish
     const modelsRes = await fetch('https://api.groq.com/openai/v1/models', {
       headers: { 'Authorization': `Bearer ${apiKey}` }
     });
@@ -85,8 +87,18 @@ export default async function handler(req, res) {
     }
 
     const reply = data.choices?.[0]?.message?.content || 'Javob olinmadi.';
-    return res.status(200).json({ reply, text: reply, message: reply });
+
+    return res.status(200).json({
+      reply,
+      response: reply,
+      answer: reply,
+      content: reply,
+      text: reply,
+      message: reply,
+      output: reply,
+      choices: data.choices
+    });
   } catch (error) {
     return res.status(500).json({ error: error.message || 'Serverda xatolik yuz berdi' });
   }
-      }
+}
