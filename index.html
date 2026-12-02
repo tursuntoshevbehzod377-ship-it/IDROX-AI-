@@ -57,12 +57,46 @@
     .msg { max-width: 86%; padding: 12px 16px; border-radius: 20px; font-size: 0.96rem; line-height: 1.5; word-wrap: break-word; white-space: pre-wrap; }
     .msg.user { align-self: flex-end; background: #e9eef6; color: #1f1f1f; border-bottom-right-radius: 4px; }
     .msg.ai { align-self: flex-start; background: transparent; color: #1f1f1f; padding: 4px 2px; max-width: 96%; }
-    .msg img { max-width: 100%; border-radius: 14px; margin-top: 8px; display: block; box-shadow: 0 4px 14px rgba(0,0,0,0.1); }
-    .msg audio { width: 100%; margin-top: 8px; border-radius: 12px; }
+    .msg img {
+      max-width: 100%; border-radius: 14px; margin-top: 8px; display: block;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.1); cursor: zoom-in; transition: transform 0.15s ease;
+    }
+    .msg img:active { transform: scale(0.98); }
+    .download-btn {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+      padding: 7px 14px; border-radius: 18px; border: 1.5px solid #00b84c;
+      background: #f2fbf6; color: #008a38; font-size: 0.84rem; font-weight: 600;
+      text-decoration: none; cursor: pointer;
+    }
+
+    /* Rasmni ekran yuzida katta ko'rsatish oynasi */
+    #image-modal {
+      display: none; position: fixed; inset: 0; z-index: 100;
+      background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; padding: 16px;
+      animation: fadeIn 0.18s ease;
+    }
+    #image-modal.active { display: flex; }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    #modal-img {
+      max-width: 100%; max-height: 88dvh; border-radius: 14px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); object-fit: contain;
+      cursor: zoom-out;
+    }
+    #modal-close {
+      position: fixed; top: 18px; right: 18px; width: 42px; height: 42px;
+      border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.18);
+      color: #ffffff; font-size: 1.3rem; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; z-index: 101;
+    }
+    #modal-close:active { background: rgba(255, 255, 255, 0.3); }
 
     .bottom-area { padding: 8px 12px 14px; background: #ffffff; flex-shrink: 0; position: relative; }
     #preview-box { display: none; margin-bottom: 8px; position: relative; width: fit-content; }
-    #preview-box img { height: 64px; border-radius: 12px; border: 2px solid #0b57d0; }
+    #preview-box img { height: 64px; border-radius: 12px; border: 2px solid #0b57d0; cursor: zoom-in; }
     #remove-img {
       position: absolute; top: -6px; right: -6px; background: #d93025; color: #fff;
       border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; cursor: pointer;
@@ -134,9 +168,15 @@
     </div>
   </div>
 
+  <!-- Katta rasm oynasi -->
+  <div id="image-modal" onclick="closeImageModal(event)">
+    <button id="modal-close" onclick="closeImageModal(event)" title="Yopish">✕</button>
+    <img id="modal-img" src="" alt="Katta rasm" />
+  </div>
+
   <div class="bottom-area">
     <div id="preview-box">
-      <img id="preview-img" src="" />
+      <img id="preview-img" src="" onclick="openImageModal(this.src)" />
       <button id="remove-img" onclick="removeImage()">✕</button>
     </div>
 
@@ -145,7 +185,7 @@
       <div class="menu-item" onclick="triggerFileUpload()">🖼️ Rasm yuklash (tahlil/tahrir)</div>
       <div class="menu-item" onclick="setMode('music')">🎵 Musiqa yaratish</div>
       <div class="menu-item" onclick="setMode('code')">💻 Kod yozish</div>
-      <div class="menu-item" onclick="setMode('search')">🌐chuqur tahlil</div>
+      <div class="menu-item" onclick="setMode('search')">🌐 Chuqur tahlil</div>
     </div>
 
     <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleFileSelect(event)" />
@@ -166,11 +206,33 @@
     const fileInput = document.getElementById('file-input');
     const previewBox = document.getElementById('preview-box');
     const previewImg = document.getElementById('preview-img');
+    const imageModal = document.getElementById('image-modal');
+    const modalImg = document.getElementById('modal-img');
 
     let currentMode = 'text';
     let uploadedImageBase64 = null;
     let chatHistory = JSON.parse(localStorage.getItem('idrox_history') || '[]');
     window.currentUserName = '';
+
+    function openImageModal(src) {
+      if (!src) return;
+      modalImg.src = src;
+      imageModal.classList.add('active');
+    }
+
+    function closeImageModal(e) {
+      if (e.target === imageModal || e.target.id === 'modal-close' || e.target.id === 'modal-img') {
+        imageModal.classList.remove('active');
+        modalImg.src = '';
+      }
+    }
+
+    // Chatdagi barcha rasmlarni bosganda katta ochiladigan qilish
+    chatContainer.addEventListener('click', (e) => {
+      if (e.target && e.target.tagName === 'IMG' && !e.target.closest('.welcome') && !e.target.closest('.brand')) {
+        openImageModal(e.target.src);
+      }
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
       if (chatHistory.length > 0) {
@@ -221,17 +283,44 @@
       fileInput.click();
     }
 
+    function compressImage(file, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxSize = 640;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSize || h > maxSize) {
+            if (w > h) {
+              h = Math.round((h * maxSize) / w);
+              w = maxSize;
+            } else {
+              w = Math.round((w * maxSize) / h);
+              h = maxSize;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     function handleFileSelect(event) {
       const file = event.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        uploadedImageBase64 = e.target.result;
+      compressImage(file, (compressedDataUrl) => {
+        uploadedImageBase64 = compressedDataUrl;
         previewImg.src = uploadedImageBase64;
         previewBox.style.display = 'block';
         userInput.placeholder = "Rasm haqida nima so'raysiz?";
-      };
-      reader.readAsDataURL(file);
+      });
     }
 
     function removeImage() {
@@ -276,7 +365,7 @@
       const div = document.createElement('div');
       div.className = `msg ${sender}`;
       if (isImage) {
-        div.innerHTML = `<div>✨ Rasm tayyor:</div><img src="${content}" class="generated-img" />`;
+        div.innerHTML = `<div>✨ Rasm tayyor:</div><img src="${content}" class="generated-img" /><a href="${content}" download="idrox-ai.jpg" target="_blank" class="download-btn">⬇️ Yuklab olish</a>`;
       } else {
         div.textContent = content;
         if (userImage) {
@@ -293,5 +382,71 @@
     function addMessage(sender, content, isImage = false, userImage = null) {
       const div = renderMessage(sender, content, isImage, userImage);
       chatHistory.push({ sender, content, isImage });
-      if (chatHistory.length > 30) chat
-    
+      if (chatHistory.length > 30) chatHistory = chatHistory.slice(-30);
+      localStorage.setItem('idrox_history', JSON.stringify(chatHistory));
+      return div;
+    }
+
+    async function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text && !uploadedImageBase64) return;
+      addMessage('user', text || "Rasm yuborildi", false, uploadedImageBase64);
+      const sendImage = uploadedImageBase64;
+      removeImage();
+      userInput.value = '';
+      const loading = renderMessage('ai', sendImage ? '🖼️ Rasm tahlil qilinmoqda...' : (currentMode === 'image' ? '🎨 Rasm chizilmoqda...' : '⏳ Yozmoqda...'));
+
+      let promptToSend = text;
+      if (!sendImage && currentMode === 'music' && text) {
+        promptToSend = `Musiqa yaratuvchi sifatida ushbu mavzuda qo‘shiq matni, akkordlar va musiqa uslubini yaratib ber: ${text}`;
+      } else if (!sendImage && currentMode === 'code' && text) {
+        promptToSend = `Tajribali dasturchi sifatida ushbu vazifa uchun to‘liq, ishlaydigan kod va tushuntirish yoz: ${text}`;
+      } else if (!sendImage && currentMode === 'search' && text) {
+        promptToSend = `Quyidagi mavzuni har tomonlama chuqur va batafsil tahlil qilib ber: ${text}`;
+      }
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: promptToSend,
+            type: sendImage ? "edit" : currentMode,
+            image: sendImage,
+            history: chatHistory.slice(-12),
+            userName: window.currentUserName || ''
+          })
+        });
+
+        const rawText = await res.text();
+        loading.remove();
+
+        let data = {};
+        try {
+          data = JSON.parse(rawText);
+        } catch (err) {
+          data = { error: 'Server javobi (' + res.status + '): ' + rawText.slice(0, 150) };
+        }
+
+        const aiAnswer =
+          data.result ||
+          data.reply ||
+          data.text ||
+          data.message ||
+          data.response ||
+          data.answer ||
+          (data.error ? '⚠️ ' + data.error : '⚠️ Bo‘sh javob keldi (' + res.status + '): ' + JSON.stringify(data));
+
+        if (data.type === 'image' && data.result) {
+          addMessage('ai', data.result, true);
+        } else {
+          addMessage('ai', aiAnswer);
+        }
+      } catch (e) {
+        loading.remove();
+        renderMessage('ai', '⚠️ Tarmoq xatosi: ' + (e.message || 'Serverga ulanib bo‘lmadi'));
+      }
+    }
+  </script>
+</body>
+</html>
