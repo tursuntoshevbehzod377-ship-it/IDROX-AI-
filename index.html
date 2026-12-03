@@ -1,17 +1,16 @@
 
-
 <!DOCTYPE html>
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#05070c">
 <title>IDROX AI</title>
 <style>
 *{box-sizing:border-box}
 :root{--cyan:#35e9f5;--green:#56f5b0;--pink:#ed4cda}
 body{margin:0;background:#05070c;color:#effaff;font-family:Arial,sans-serif;height:100dvh;overflow:hidden}
-button,textarea{font:inherit}
+button,textarea,input{font:inherit}
 button{cursor:pointer;color:inherit}
 .app{height:100dvh;display:flex;background:radial-gradient(ellipse at 50% 0%,#10202b,#05070c 65%)}
 .sidebar{width:270px;background:#080d15;border-right:1px solid #1b303e;padding:16px;display:flex;flex-direction:column;z-index:5}
@@ -24,7 +23,7 @@ button{cursor:pointer;color:inherit}
 .menuitem:hover{background:#14212d}
 .history{overflow:auto;flex:1}
 .bottom{border-top:1px solid #20303d;padding-top:15px;color:#70eab7;font-size:12px}
-.main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%;height:100dvh}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%}
 .top{height:62px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid #1a2b39;background:#080e17}
 .icon{background:#101a26;border:1px solid #263b4b;border-radius:10px;padding:9px 12px;font-size:20px}
 .topname{font-weight:bold;letter-spacing:2px}
@@ -44,7 +43,8 @@ button{cursor:pointer;color:inherit}
 .msg{max-width:88%;padding:12px 15px;border-radius:14px;white-space:pre-wrap;line-height:1.55;font-size:14px;overflow-wrap:anywhere}
 .user{align-self:flex-end;background:#12343d;border:1px solid #27616a}
 .ai{align-self:flex-start;background:#101a27;border:1px solid #263b4b}
-.composerbox{flex-shrink:0;padding:10px 12px max(12px,env(safe-area-inset-bottom));background:#05070c}
+.msg img{display:block;max-width:100%;height:auto;border-radius:12px;margin-top:10px}
+.composerbox{padding:10px 12px max(12px,env(safe-area-inset-bottom));background:#05070c}
 .composer{max-width:800px;margin:auto;background:#0c1520;border:1px solid #29414f;border-radius:18px;padding:9px;display:flex;align-items:flex-end;gap:8px}
 .composer textarea{flex:1;min-width:0;max-height:120px;resize:none;background:transparent;border:0;outline:0;color:white;padding:10px;font-size:15px}
 .send{border:0;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--green));color:#041015;font-size:22px;width:42px;height:42px}
@@ -57,6 +57,8 @@ button{cursor:pointer;color:inherit}
 .close{float:right}
 .notice{color:#8ea1b1;font-size:12px}
 #file{display:none}
+.promptInput{width:100%;padding:13px;background:#101a27;border:1px solid #29414f;border-radius:12px;color:white;margin:10px 0}
+.action{padding:12px 16px;border:1px solid #28616a;border-radius:12px;background:#10232b;margin:5px 0}
 @media(max-width:700px){
 .sidebar{position:fixed;top:0;bottom:0;left:0;width:min(85vw,300px);transform:translateX(-110%);transition:.2s}
 .sidebar.open{transform:translateX(0)}
@@ -74,7 +76,7 @@ button{cursor:pointer;color:inherit}
  <div class="brand">
   <img src="/logo.png" alt="IDROX AI">
   <span class="neon">IDROX AI</span>
-  <button class="icon" onclick="toggleMenu()">×</button>
+  <button class="icon" onclick="toggleMenu(false)">×</button>
  </div>
  <button class="new" onclick="newChat()">＋ Yangi suhbat</button>
  <div class="section">ASOSIY</div>
@@ -83,7 +85,7 @@ button{cursor:pointer;color:inherit}
  <button class="menuitem" onclick="showFeature('Rejalashtirilgan ishlar')">◷ Rejalashtirilgan</button>
  <button class="menuitem" onclick="showFeature('Talabalar')">♧ Talabalar</button>
  <div class="section">YARATISH</div>
- <button class="menuitem" onclick="showFeature('Rasm yaratish')">▧ Rasm yaratish</button>
+ <button class="menuitem" onclick="imagePrompt()">▧ Rasm yaratish</button>
  <button class="menuitem" onclick="showFeature('Video yaratish')">▣ Video yaratish</button>
  <button class="menuitem" onclick="showFeature('Musiqa yaratish')">♫ Musiqa yaratish</button>
  <button class="menuitem" onclick="showFeature('Canvas')">▤ Canvas</button>
@@ -112,7 +114,7 @@ button{cursor:pointer;color:inherit}
     <button class="mode" id="taskMode" onclick="setMode('Vazifa')">Vazifa</button>
    </div>
    <div class="tools">
-    <button class="tool" onclick="showFeature('Rasm yaratish')">🎨 Rasm yaratish</button>
+    <button class="tool" onclick="imagePrompt()">🎨 Rasm yaratish</button>
     <button class="tool" onclick="showFeature('Video yaratish')">🎬 Video yaratish</button>
     <button class="tool" onclick="showFeature('Musiqa yaratish')">♫ Musiqa yaratish</button>
     <button class="tool" onclick="showFeature('Canvas')">▤ Canvas</button>
@@ -138,23 +140,25 @@ button{cursor:pointer;color:inherit}
  <div class="panelbox">
   <button class="icon close" onclick="closePanel()">×</button>
   <h3 id="panelTitle">Qo‘shimcha imkoniyatlar</h3>
-  <button class="menuitem" onclick="chooseFile()">▧ Galereyadan rasm tanlash</button>
-  <button class="menuitem" onclick="showFeature('Kamera')">📷 Kamera</button>
-  <button class="menuitem" onclick="chooseFile()">📎 Fayl tanlash</button>
-  <p class="notice">Bu qo‘shimcha xizmatlar hali AI xizmatlariga ulanmagan.</p>
+  <div id="panelContent">
+   <button class="menuitem" onclick="chooseFile()">▧ Galereyadan rasm tanlash</button>
+   <button class="menuitem" onclick="showFeature('Kamera')">📷 Kamera</button>
+   <button class="menuitem" onclick="chooseFile()">📎 Fayl tanlash</button>
+  </div>
+  <p class="notice" id="panelNotice">Kerakli imkoniyatni tanlang.</p>
  </div>
 </div>
-
 <input id="file" type="file" accept="image/*,.pdf,.txt,.doc,.docx" onchange="fileChosen(event)">
 
 <script>
 const $=id=>document.getElementById(id);
 let chats=[];
-try{chats=JSON.parse(localStorage.getItem('idrox_history')||'[]');if(!Array.isArray(chats))chats=[]}catch(e){chats=[]}
+try{chats=JSON.parse(localStorage.getItem('idrox_history')||'[]')}catch(e){chats=[]}
 let current=null,busy=false,mode='Chat';
 
 function save(){
- try{localStorage.setItem('idrox_history',JSON.stringify(chats))}catch(e){}
+ try{localStorage.setItem('idrox_history',JSON.stringify(chats))}
+ catch(e){}
  renderHistory();
 }
 function activeChat(){
@@ -181,13 +185,14 @@ function addMessage(role,text){
  d.textContent=text;
  $('messages').appendChild(d);
  $('chat').scrollTop=$('chat').scrollHeight;
+ return d;
 }
 function openChat(id){
  current=id;
  $('messages').innerHTML='';
  let c=activeChat();
  $('welcome').style.display=c.messages.length?'none':'block';
- c.messages.forEach(m=>addMessage(m.role,m.text));
+ c.messages.forEach(m=>addMessage(m.role==='model'?'assistant':m.role,m.text));
  toggleMenu(false);
 }
 function newChat(){
@@ -208,14 +213,19 @@ function setMode(m){
 }
 function showFeature(name){
  $('panelTitle').textContent=name;
+ $('panelContent').innerHTML='<p class="notice">'+name+' funksiyasi hozircha ulanmagan. Uni keyingi bosqichda sozlaymiz.</p>';
  $('panel').classList.add('show');
 }
 function closePanel(){$('panel').classList.remove('show')}
-function openAttach(){showFeature('Qo‘shimcha imkoniyatlar')}
+function openAttach(){
+ $('panelTitle').textContent='Qo‘shimcha imkoniyatlar';
+ $('panelContent').innerHTML='<button class="menuitem" onclick="chooseFile()">▧ Galereyadan rasm tanlash</button><button class="menuitem" onclick="chooseFile()">📎 Fayl tanlash</button>';
+ $('panel').classList.add('show');
+}
 function chooseFile(){$('file').click()}
 function fileChosen(e){
  const f=e.target.files[0];
- if(f)addMessage('ai','Tanlangan fayl: '+f.name+'. Hozircha faylni AI orqali tahlil qilish ulanmagan.');
+ if(f)addMessage('assistant','Tanlangan fayl: '+f.name+'. Fayl tahlili hozircha ulanmagan.');
  closePanel();
  e.target.value='';
 }
@@ -225,6 +235,14 @@ function voiceInput(){
  const rec=new Speech();rec.lang='uz-UZ';
  rec.onresult=e=>{$('question').value=e.results[0][0].transcript};
  rec.start();
+}
+async function readResponse(r){
+ const raw=await r.text();
+ let data;
+ try{data=JSON.parse(raw)}
+ catch(e){throw Error('Server JSON javob bermadi. Vercel sozlamasini tekshirish kerak.')}
+ if(!r.ok)throw Error(data.error||'Server xatosi: '+r.status);
+ return data;
 }
 async function sendMessage(){
  let text=$('question').value.trim();
@@ -242,9 +260,8 @@ async function sendMessage(){
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({messages:c.messages.slice(-16)})
   });
-  const data=await r.json();
-  if(!r.ok)throw Error(data.error||'Server xatosi');
-  if(typeof data.text!=='string')throw Error('Server javobi noto‘g‘ri');
+  const data=await readResponse(r);
+  if(!data.text)throw Error('AI javobi bo‘sh qaytdi.');
   c.messages.push({role:'assistant',text:data.text});
   addMessage('assistant',data.text);save();
  }catch(e){
@@ -253,11 +270,45 @@ async function sendMessage(){
   busy=false;$('send').disabled=false;
  }
 }
+function imagePrompt(){
+ $('panelTitle').textContent='🎨 Rasm yaratish';
+ $('panelContent').innerHTML=
+  '<p class="notice">Qanday rasm yaratishni xohlaysiz?</p>'+
+  '<input class="promptInput" id="imageDescription" placeholder="Masalan: tog‘lar orasida quyosh botishi">'+
+  '<button class="action" onclick="generateImage()">Rasm yaratish</button>';
+ $('panelNotice').textContent='Rasm yaratish xizmati server orqali ishlaydi.';
+ $('panel').classList.add('show');
+}
+async function generateImage(){
+ const prompt=$('imageDescription')?.value.trim();
+ if(!prompt){alert('Avval rasm tavsifini yozing.');return}
+ closePanel();
+ $('welcome').style.display='none';
+ addMessage('user','🎨 Rasm yaratish: '+prompt);
+ const wait=addMessage('assistant','Rasm tayyorlanmoqda...');
+ try{
+  const r=await fetch('/api/image',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({prompt})
+  });
+  const data=await readResponse(r);
+  wait.textContent='Rasm yaratildi:';
+  const img=document.createElement('img');
+  const src=data.imageUrl||data.image||data.imageData;
+  if(!src)throw Error('Server rasm ma’lumotini qaytarmadi.');
+  img.src=src.startsWith('data:')||src.startsWith('http')?src:'data:image/png;base64,'+src;
+  img.alt=prompt;
+  wait.appendChild(img);
+ }catch(e){
+  wait.textContent='Rasm yaratishda xatolik: '+e.message;
+ }
+}
 $('question').addEventListener('keydown',e=>{
  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}
 });
 renderHistory();
 </script>
 </body>
-   </html>
-   
+ </html>
+ 
