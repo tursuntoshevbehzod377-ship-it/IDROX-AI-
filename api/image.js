@@ -1,4 +1,3 @@
-
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -31,7 +30,7 @@ export default async function handler(req, res) {
     }
 
     const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
+      "https://openrouter.ai/api/v1/images/generations",
       {
         method: "POST",
         headers: {
@@ -41,14 +40,8 @@ export default async function handler(req, res) {
           "X-Title": "IDROX AI"
         },
         body: JSON.stringify({
-          model: model,
-          messages: [
-            {
-              role: "user",
-              content: prompt.trim()
-            }
-          ],
-          modalities: ["image", "text"]
+          model,
+          prompt: prompt.trim()
         })
       }
     );
@@ -57,40 +50,26 @@ export default async function handler(req, res) {
 
     if (!response.ok) {
       return res.status(502).json({
-        error:
-          data.error?.message ||
-          "OpenRouter rasm yaratish xizmati xatosi"
+        error: data.error?.message || "OpenRouter rasm yaratish xatosi"
       });
     }
 
-    const message = data.choices?.[0]?.message;
+    const result = data.data?.[0];
 
-    let imageUrl =
-      message?.images?.[0]?.image_url?.url ||
-      message?.images?.[0]?.url;
-
-    if (!imageUrl && Array.isArray(message?.content)) {
-      const imagePart = message.content.find(
-        item =>
-          item.type === "image_url" ||
-          item.type === "image"
-      );
-
-      imageUrl =
-        imagePart?.image_url?.url ||
-        imagePart?.image_url ||
-        imagePart?.url;
-    }
-
-    if (!imageUrl) {
-      return res.status(502).json({
-        error:
-          "Model rasm qaytarmadi. Tanlangan model rasm yaratishni qo'llashi kerak."
+    if (result?.url) {
+      return res.status(200).json({
+        imageUrl: result.url
       });
     }
 
-    return res.status(200).json({
-      imageUrl: imageUrl
+    if (result?.b64_json) {
+      return res.status(200).json({
+        imageUrl: `data:image/png;base64,${result.b64_json}`
+      });
+    }
+
+    return res.status(502).json({
+      error: "Model rasm qaytarmadi"
     });
 
   } catch (error) {
@@ -100,4 +79,4 @@ export default async function handler(req, res) {
       error: "Rasm yaratish serverida xatolik yuz berdi"
     });
   }
-}
+                                           }
