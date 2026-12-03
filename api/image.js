@@ -1,5 +1,4 @@
 
-
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -20,26 +19,25 @@ export default async function handler(req, res) {
 
     if (!prompt || typeof prompt !== "string" || !prompt.trim()) {
       return res.status(400).json({
-        error: "Rasm uchun tavsif yozing"
+        error: "Rasm tavsifini yozing"
       });
     }
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=" + key,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=" + key,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          instances: [
-            {
-              prompt: prompt.trim()
-            }
-          ],
-          parameters: {
-            sampleCount: 1,
-            aspectRatio: "1:1"
+          contents: [{
+            parts: [{
+              text: prompt.trim()
+            }]
+          }],
+          generationConfig: {
+            responseModalities: ["IMAGE"]
           }
         })
       }
@@ -53,9 +51,10 @@ export default async function handler(req, res) {
       });
     }
 
-    const image = data.predictions?.[0]?.bytesBase64Encoded;
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    const imagePart = parts.find(p => p.inlineData?.data);
 
-    if (!image) {
+    if (!imagePart) {
       return res.status(502).json({
         error: "AI rasm qaytarmadi"
       });
@@ -63,7 +62,9 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
-      image: "data:image/png;base64," + image
+      image: "data:" +
+        (imagePart.inlineData.mimeType || "image/png") +
+        ";base64," + imagePart.inlineData.data
     });
 
   } catch (error) {
@@ -72,4 +73,3 @@ export default async function handler(req, res) {
     });
   }
 }
-  
