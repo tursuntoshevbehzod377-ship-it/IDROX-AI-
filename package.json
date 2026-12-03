@@ -1,9 +1,0 @@
-{
-  "name": "idrox-ai",
-  "version": "1.0.0",
-  "type": "module",
-  "dependencies": {
-    "@google/genai": "^1.0.0"
-  }
-}
-
