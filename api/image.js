@@ -6,39 +6,49 @@ export default async function handler(req, res) {
     });
   }
 
-  const key = process.env.GEMINI_API_KEY;
+  const key = process.env.OPENROUTER_API_KEY;
+  const model = process.env.OPENROUTER_IMAGE_MODEL;
 
   if (!key) {
     return res.status(500).json({
-      error: "Gemini API kaliti sozlanmagan"
+      error: "OPENROUTER_API_KEY sozlanmagan"
+    });
+  }
+
+  if (!model) {
+    return res.status(500).json({
+      error: "OPENROUTER_IMAGE_MODEL sozlanmagan"
     });
   }
 
   try {
     const prompt = req.body?.prompt;
 
-    if (!prompt || typeof prompt !== "string" || !prompt.trim()) {
+    if (typeof prompt !== "string" || !prompt.trim()) {
       return res.status(400).json({
-        error: "Rasm tavsifini yozing"
+        error: "Rasm tavsifi kiritilmadi"
       });
     }
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=" + key,
+      "https://openrouter.ai/api/v1/chat/completions",
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Authorization": `Bearer ${key}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://idrox-ai.vercel.app",
+          "X-Title": "IDROX AI"
         },
         body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text: prompt.trim()
-            }]
-          }],
-          generationConfig: {
-            responseModalities: ["IMAGE"]
-          }
+          model: model,
+          messages: [
+            {
+              role: "user",
+              content: prompt.trim()
+            }
+          ],
+          modalities: ["image", "text"]
         })
       }
     );
@@ -46,30 +56,48 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok) {
-      return res.status(response.status).json({
-        error: data.error?.message || "Rasm yaratishda xatolik"
+      return res.status(502).json({
+        error:
+          data.error?.message ||
+          "OpenRouter rasm yaratish xizmati xatosi"
       });
     }
 
-    const parts = data.candidates?.[0]?.content?.parts || [];
-    const imagePart = parts.find(p => p.inlineData?.data);
+    const message = data.choices?.[0]?.message;
 
-    if (!imagePart) {
+    let imageUrl =
+      message?.images?.[0]?.image_url?.url ||
+      message?.images?.[0]?.url;
+
+    if (!imageUrl && Array.isArray(message?.content)) {
+      const imagePart = message.content.find(
+        item =>
+          item.type === "image_url" ||
+          item.type === "image"
+      );
+
+      imageUrl =
+        imagePart?.image_url?.url ||
+        imagePart?.image_url ||
+        imagePart?.url;
+    }
+
+    if (!imageUrl) {
       return res.status(502).json({
-        error: "AI rasm qaytarmadi"
+        error:
+          "Model rasm qaytarmadi. Tanlangan model rasm yaratishni qo'llashi kerak."
       });
     }
 
     return res.status(200).json({
-      success: true,
-      image: "data:" +
-        (imagePart.inlineData.mimeType || "image/png") +
-        ";base64," + imagePart.inlineData.data
+      imageUrl: imageUrl
     });
 
   } catch (error) {
+    console.error("IDROX AI IMAGE:", error);
+
     return res.status(500).json({
-      error: error.message || "Server xatosi"
+      error: "Rasm yaratish serverida xatolik yuz berdi"
     });
   }
 }
