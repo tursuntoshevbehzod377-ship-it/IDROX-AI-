@@ -19,25 +19,29 @@ export default async function handler(req, res) {
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({
-        error: "Xabarlar ro'yxati bo'sh"
+        error: "Xabar yuborilmadi"
       });
     }
 
-    const contents = messages.slice(-16).map((m) => {
-      if (!["user", "assistant"].includes(m.role) ||
-          typeof m.text !== "string") {
-        throw new Error("Xabar formati noto'g'ri");
-      }
-
-      return {
+    const contents = messages
+      .filter(m =>
+        (m.role === "user" || m.role === "assistant") &&
+        typeof m.text === "string" &&
+        m.text.trim()
+      )
+      .map(m => ({
         role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: m.text.slice(0, 12000) }]
-      };
-    });
+        parts: [{ text: m.text }]
+      }));
+
+    if (contents.length === 0) {
+      return res.status(400).json({
+        error: "Yaroqli xabar topilmadi"
+      });
+    }
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" +
-        encodeURIComponent(key),
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + key,
       {
         method: "POST",
         headers: {
@@ -46,7 +50,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           systemInstruction: {
             parts: [{
-              text: "Sen IDROX AI yordamchisisan. O'zbek tilida sodda, aniq va foydali javob ber."
+              text: "Sen IDROX AI yordamchisisan. O'zbek tilida sodda, aqlli va foydali javob ber. Foydalanuvchiga hurmat bilan munosabatda bo'l."
             }]
           },
           contents,
@@ -61,14 +65,13 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok) {
-      return res.status(response.status >= 400 &&
-        response.status < 600 ? response.status : 500).json({
-        error: data.error?.message || "Gemini xatosi"
+      return res.status(response.status < 600 ? response.status : 500).json({
+        error: data.error?.message || "Gemini xizmatida xatolik"
       });
     }
 
     const answer = data.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text || "")
+      ?.map(p => p.text || "")
       .join("")
       .trim();
 
@@ -78,12 +81,14 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(200).json({ text: answer });
+    return res.status(200).json({
+      text: answer
+    });
 
   } catch (error) {
     return res.status(500).json({
-      error: error.message || "Serverda noma'lum xatolik"
+      error: error.message || "Serverda xatolik yuz berdi"
     });
   }
-}
-
+    }
+        
