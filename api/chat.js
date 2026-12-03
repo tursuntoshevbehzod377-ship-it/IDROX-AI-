@@ -29,8 +29,12 @@ export default async function handler(req, res) {
         content:
           "Sen IDROX AI aqlli yordamchisisan. " +
           "O'zbek tilida sodda, aniq va foydali javob ber. " +
-          "Kerak bo'lganda internetdan dolzarb ma'lumotlarni qidir. " +
-          "Yangiliklarni taxmin qilma, manbalarga tayan."
+          "Dolzarb ma'lumot so'ralganda internet qidiruvidan foydalan. " +
+          "Faqat topilgan manbalarga asoslan. " +
+          "Yangiliklarni o'ylab topma. " +
+          "Har bir muhim fakt uchun manba havolasini ko'rsat. " +
+          "Ma'lumot topilmasa, buni ochiq ayt. " +
+          "Havolalarni imkon qadar to'g'ridan-to'g'ri maqolaga ber."
       },
       ...messages
         .filter(m =>
@@ -63,7 +67,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           model: "openai/gpt-4o-mini:online",
           messages: formattedMessages,
-          temperature: 0.7,
+          temperature: 0.5,
           max_tokens: 2048
         })
       }
@@ -79,17 +83,71 @@ export default async function handler(req, res) {
       });
     }
 
-    const answer =
-      data.choices?.[0]?.message?.content;
+    const aiMessage = data.choices?.[0]?.message;
 
-    if (!answer) {
+    let answer = aiMessage?.content;
+
+    if (Array.isArray(answer)) {
+      answer = answer
+        .map(part => part.text || "")
+        .join("");
+    }
+
+    if (typeof answer !== "string" || !answer.trim()) {
       return res.status(502).json({
         error: "AI javob qaytarmadi"
       });
     }
 
+    // Internet qidiruvi manbalarini olish
+    const rawCitations = [
+      ...(Array.isArray(aiMessage?.citations)
+        ? aiMessage.citations
+        : []),
+      ...(Array.isArray(aiMessage?.annotations)
+        ? aiMessage.annotations
+            .map(item => item.url_citation || item)
+        : [])
+    ];
+
+    const seen = new Set();
+
+    const sources = rawCitations
+      .map(item => {
+        if (typeof item === "string") {
+          return { url: item, title: item };
+        }
+
+        return {
+          url: item.url,
+          title: item.title || item.url
+        };
+      })
+      .filter(item => {
+        if (
+          !item.url ||
+          !/^https?:\/\//i.test(item.url) ||
+          seen.has(item.url)
+        ) {
+          return false;
+        }
+
+        seen.add(item.url);
+        return true;
+      });
+
+    if (sources.length > 0) {
+      answer += "\n\n### Manbalar\n";
+
+      sources.forEach((source, index) => {
+        answer +=
+          `\n${index + 1}. [${source.title}](${source.url})`;
+      });
+    }
+
     return res.status(200).json({
-      text: answer
+      text: answer,
+      sources
     });
 
   } catch (error) {
@@ -99,4 +157,4 @@ export default async function handler(req, res) {
       error: "Serverda xatolik yuz berdi"
     });
   }
-  }
+}
