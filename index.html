@@ -2,292 +2,348 @@
 <html lang="uz">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>IDROX AI</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #fff; color: #111827; }
-    #app { position: fixed; top: 0; left: 0; right: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: #fff; }
-    button { touch-action: manipulation; user-select: none; }
-    header { height: 52px; padding: 0 12px 0 14px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; background: #fff; flex-shrink: 0; z-index: 20; }
-    .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; color: #0f172a; }
-    .brand img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; }
-    .header-actions { display: flex; align-items: center; gap: 6px; }
-    .new-chat-btn { background: #f8fafc; border: 1px solid #e2e8f0; color: #334155; padding: 6px 10px; border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer; }
-    .menu-btn { width: 34px; height: 34px; border-radius: 10px; border: none; background: transparent; color: #0f172a; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    #app { position: fixed; top: 0; left: 0; right: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; background: #fff; }
+    button { touch-action: manipulation; cursor: pointer; }
+
+    /* Yuqori sarlavha: chapda bo'sh joy, o'rtada logotip, o'ngda ikki chiziq */
+    header { height: 54px; padding: 0 12px; border-bottom: 1px solid #f1f5f9; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; background: #fff; flex-shrink: 0; z-index: 20; }
+    .header-left { display: flex; align-items: center; justify-content: flex-start; }
+    .brand { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 17px; color: #0f172a; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; object-fit: contain; mix-blend-mode: screen; filter: contrast(1.2) brightness(1.05); background: #fff; }
+    .header-right { display: flex; align-items: center; justify-content: flex-end; }
+    .two-line-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+    .two-line-btn span { width: 16px; height: 2px; background: #0f172a; border-radius: 2px; display: block; }
+
+    /* Fon va eski suhbatlar paneli */
     .backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.3); z-index: 30; }
     .backdrop.open { display: block; }
-    .history-drawer { position: fixed; top: 0; right: -300px; width: 280px; max-width: 85vw; height: 100%; background: #fff; border-left: 1px solid #e2e8f0; z-index: 55; display: flex; flex-direction: column; transition: right 0.2s ease; }
-    .history-drawer.open { right: 0; }
-    .drawer-header { height: 52px; padding: 0 14px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
-    .close-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; cursor: pointer; }
+    .drawer { position: fixed; top: 0; right: -290px; width: 280px; max-width: 85vw; height: 100%; background: #fff; border-left: 1px solid #e2e8f0; z-index: 50; display: flex; flex-direction: column; transition: right 0.2s ease; }
+    .drawer.open { right: 0; }
+    .drawer-top { height: 54px; padding: 0 14px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
+    .drawer-actions { display: flex; gap: 6px; }
+    .small-btn { padding: 5px 9px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; font-size: 12px; font-weight: 600; color: #0f172a; }
     .history-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-    .history-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; cursor: pointer; }
-    .history-item.active { background: #eef2ff; border-color: #94a3b8; }
-    .history-text { flex: 1; overflow: hidden; }
-    .history-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .history-meta { font-size: 11px; color: #64748b; margin-top: 2px; }
-    .del-btn { border: none; background: transparent; color: #94a3b8; font-size: 14px; cursor: pointer; padding: 4px; }
-    .empty-history { text-align: center; color: #64748b; font-size: 13px; padding: 28px 12px; }
-    .drawer-footer { padding: 10px; border-top: 1px solid #f1f5f9; }
-    .clear-all-btn { width: 100%; padding: 9px; border-radius: 10px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .plus-sheet { position: fixed; left: 10px; right: 10px; bottom: -100%; background: #fff; border-radius: 22px; border: 1px solid #e2e8f0; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14); padding: 8px 12px 12px; z-index: 50; transition: bottom 0.2s ease; max-width: 440px; max-height: 55%; overflow-y: auto; margin: 0 auto; }
+    .h-item { padding: 10px 12px; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .h-item.active { background: #eef2ff; border-color: #94a3b8; }
+    .h-title { font-size: 13px; font-weight: 600; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .h-meta { font-size: 11px; color: #64748b; margin-top: 2px; }
+    .del-btn { border: none; background: transparent; color: #dc2626; font-size: 14px; padding: 4px; }
+    .empty-msg { text-align: center; color: #64748b; font-size: 13px; padding: 24px 10px; }
+
+    /* Pastdan chiquvchi ixcham + menyu */
+    .plus-sheet { position: fixed; left: 10px; right: 10px; bottom: -100%; background: #fff; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14); padding: 8px 12px 12px; z-index: 45; transition: bottom 0.2s ease; max-width: 440px; max-height: 55%; overflow-y: auto; margin: 0 auto; }
     .plus-sheet.open { bottom: 66px; }
-    .sheet-handle { width: 34px; height: 4px; background: #cbd5e1; border-radius: 99px; margin: 0 auto 10px; }
-    .sheet-top-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
-    .sheet-card-btn { background: #f1f3f5; border: none; border-radius: 16px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-size: 12px; font-weight: 500; color: #0f172a; }
-    .sheet-card-btn svg { width: 20px; height: 20px; stroke: #1e293b; fill: none; stroke-width: 1.8; pointer-events: none; }
-    .sheet-list { display: flex; flex-direction: column; gap: 2px; }
-    .sheet-row-btn { width: 100%; border: none; background: transparent; padding: 7px 8px; border-radius: 12px; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
-    .sheet-row-btn.selected { background: #f1f5f9; }
-    .sheet-row-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; pointer-events: none; }
-    .sheet-row-icon svg { width: 18px; height: 18px; stroke: #1e293b; fill: none; stroke-width: 1.8; pointer-events: none; }
-    .sheet-row-text { display: flex; flex-direction: column; pointer-events: none; }
-    .sheet-row-title { font-size: 13px; font-weight: 600; color: #0f172a; }
-    .sheet-row-sub { font-size: 11px; color: #64748b; }
-    #chat-container { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .sheet-bar { width: 34px; height: 4px; background: #cbd5e1; border-radius: 99px; margin: 0 auto 10px; }
+    .top-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .card-btn { background: #f1f3f5; border: none; border-radius: 14px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: #0f172a; }
+    .row-btn { width: 100%; border: none; background: transparent; padding: 8px; border-radius: 12px; display: flex; align-items: center; gap: 10px; text-align: left; }
+    .row-btn.selected, .row-btn:active { background: #f1f5f9; }
+    .row-title { font-size: 13.5px; font-weight: 600; color: #0f172a; display: block; }
+    .row-sub { font-size: 11.5px; color: #64748b; display: block; }
+
+    /* Chat maydoni */
+    #chat { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
     .welcome { margin: auto; text-align: center; max-width: 320px; padding: 10px; }
-    .welcome img { width: 58px; height: 58px; border-radius: 16px; margin-bottom: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
+    .welcome img { width: 60px; height: 60px; border-radius: 14px; object-fit: contain; mix-blend-mode: screen; filter: contrast(1.2) brightness(1.05); margin-bottom: 10px; background: #fff; }
     .welcome h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
     .welcome p { font-size: 13px; color: #64748b; margin-bottom: 14px; }
     .mode-switch { display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 12px; gap: 4px; }
-    .mode-btn { border: none; background: transparent; padding: 6px 13px; border-radius: 9px; font-size: 13px; font-weight: 600; color: #475569; cursor: pointer; }
+    .mode-btn { border: none; background: transparent; padding: 6px 13px; border-radius: 9px; font-size: 13px; font-weight: 600; color: #475569; }
     .mode-btn.active { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
     .msg { max-width: 85%; padding: 10px 14px; border-radius: 16px; font-size: 15px; line-height: 1.45; word-wrap: break-word; white-space: pre-wrap; }
     .msg.user { align-self: flex-end; background: #0f172a; color: #fff; border-bottom-right-radius: 4px; }
     .msg.ai { align-self: flex-start; background: #f8fafc; color: #1e293b; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; }
     .msg img { max-width: 100%; border-radius: 12px; margin-top: 6px; display: block; }
-    .file-badge { display: inline-block; background: rgba(255,255,255,0.15); padding: 4px 8px; border-radius: 8px; font-size: 12px; margin-bottom: 6px; }
+
+    /* Pastki yozish paneli */
     footer { padding: 8px 12px 10px; border-top: 1px solid #f1f5f9; background: #fff; flex-shrink: 0; z-index: 20; }
-    .composer-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-    .composer-tags:empty { display: none; }
-    .tag-pill { display: inline-flex; align-items: center; gap: 6px; background: #eef2ff; border: 1px solid #c7d2fe; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 500; }
-    .tag-pill button { border: none; background: transparent; font-size: 13px; cursor: pointer; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .tags:empty { display: none; }
+    .tag { display: inline-flex; align-items: center; gap: 6px; background: #eef2ff; border: 1px solid #c7d2fe; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 500; }
+    .tag button { border: none; background: transparent; font-size: 13px; }
     .input-box { display: flex; align-items: flex-end; gap: 6px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 20px; padding: 5px 7px 5px 6px; }
-    .plus-btn { width: 35px; height: 35px; border-radius: 50%; border: none; background: #e2e8f0; color: #0f172a; font-size: 21px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .plus-btn { width: 35px; height: 35px; border-radius: 50%; border: none; background: #e2e8f0; color: #0f172a; font-size: 21px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     textarea { flex: 1; border: none; background: transparent; resize: none; outline: none; font-size: 15px; line-height: 1.4; max-height: 96px; padding: 6px 4px; color: #0f172a; }
-    .send-btn { width: 35px; height: 35px; border-radius: 50%; border: none; background: #0f172a; color: #fff; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .send-btn { width: 35px; height: 35px; border-radius: 50%; border: none; background: #0f172a; color: #fff; font-size: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .send-btn:disabled { opacity: 0.4; }
   </style>
 </head>
 <body>
   <div id="app">
-    <input type="file" id="gallery-input" accept="image/*" hidden onchange="handleFilePicked(event, 'Surat')" />
-    <input type="file" id="camera-input" accept="image/*" capture="environment" hidden onchange="handleFilePicked(event, 'Kamera')" />
-    <input type="file" id="file-input" hidden onchange="handleFilePicked(event, 'Fayl')" />
+    <input type="file" id="in-gallery" accept="image/*" hidden />
+    <input type="file" id="in-camera" accept="image/*" capture="environment" hidden />
+    <input type="file" id="in-file" hidden />
 
     <header>
+      <div class="header-left"></div>
       <div class="brand">
         <img src="logo.png" alt="IDROX AI" onerror="this.style.display='none'" />
         <span>IDROX AI</span>
       </div>
-      <div class="header-actions">
-        <button type="button" class="new-chat-btn" onclick="startNewChat()">+ Yangi chat</button>
-        <button type="button" class="menu-btn" onclick="toggleHistory(true)">⋮</button>
+      <div class="header-right">
+        <button type="button" class="two-line-btn" id="btn-drawer" aria-label="Eski suhbatlar">
+          <span></span>
+          <span></span>
+        </button>
       </div>
     </header>
 
-    <div class="backdrop" id="backdrop" onclick="closeAllOverlays()"></div>
+    <div class="backdrop" id="backdrop"></div>
 
-    <aside class="history-drawer" id="history-drawer">
-      <div class="drawer-header">
-        <span>Eski suhbatlar</span>
-        <button type="button" class="close-btn" onclick="closeAllOverlays()">✕</button>
+    <aside class="drawer" id="drawer">
+      <div class="drawer-top">
+        <span>Suhbatlar</span>
+        <div class="drawer-actions">
+          <button type="button" class="small-btn" id="btn-new-chat">+ Yangi</button>
+          <button type="button" class="small-btn" id="btn-close-drawer">✕</button>
+        </div>
       </div>
       <div class="history-list" id="history-list"></div>
-      <div class="drawer-footer">
-        <button type="button" class="clear-all-btn" onclick="clearAllHistory()">Barcha tarixni o‘chirish</button>
-      </div>
     </aside>
 
     <section class="plus-sheet" id="plus-sheet">
-      <div class="sheet-handle" onclick="closeAllOverlays()"></div>
-      <div class="sheet-top-grid">
-        <button type="button" class="sheet-card-btn" onclick="triggerInput('gallery-input')">
-          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="16" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
-          <span>Suratlar</span>
-        </button>
-        <button type="button" class="sheet-card-btn" onclick="triggerInput('camera-input')">
-          <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><circle cx="12" cy="14" r="3.5"/></svg>
-          <span>Kamera</span>
-        </button>
-        <button type="button" class="sheet-card-btn" onclick="triggerInput('file-input')">
-          <svg viewBox="0 0 24 24"><path d="M21.44 11.05l-8.49 8.49a5.5 5.5 0 0 1-7.78-7.78l8.49-8.49a3.5 3.5 0 0 1 4.95 4.95l-8.49 8.49a1.5 1.5 0 0 1-2.12-2.12l7.78-7.78"/></svg>
-          <span>Fayllar</span>
-        </button>
+      <div class="sheet-bar" id="sheet-bar"></div>
+      <div class="top-grid">
+        <button type="button" class="card-btn" data-pick="in-gallery">🖼<span>Suratlar</span></button>
+        <button type="button" class="card-btn" data-pick="in-camera">📷<span>Kamera</span></button>
+        <button type="button" class="card-btn" data-pick="in-file">📎<span>Fayllar</span></button>
       </div>
-      <div class="sheet-list">
-        <button type="button" class="sheet-row-btn" id="opt-image" onclick="selectTool('image')">
-          <div class="sheet-row-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
-          <div class="sheet-row-text"><span class="sheet-row-title">Rasmlar yaratish</span><span class="sheet-row-sub">Vizuallashtiring va tahrirlang</span></div>
-        </button>
-        <button type="button" class="sheet-row-btn" id="opt-video" onclick="selectTool('video')">
-          <div class="sheet-row-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M8 5l2 5M14 5l2 5"/></svg></div>
-          <div class="sheet-row-text"><span class="sheet-row-title">Video yaratish</span><span class="sheet-row-sub">G‘oyalarni jonlantiring</span></div>
-        </button>
-        <button type="button" class="sheet-row-btn" id="opt-music" onclick="selectTool('music')">
-          <div class="sheet-row-icon"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
-          <div class="sheet-row-text"><span class="sheet-row-title">Musiqa yaratish</span><span class="sheet-row-sub">Audio treklar yarating</span></div>
-        </button>
-        <button type="button" class="sheet-row-btn" id="opt-canvas" onclick="selectTool('canvas')">
-          <div class="sheet-row-icon"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="13" height="13" rx="3"/><path d="M4 15V6a2 2 0 0 1 2-2h9"/></svg></div>
-          <div class="sheet-row-text"><span class="sheet-row-title">Canvas</span><span class="sheet-row-sub">Kod yozing, slaydlar yarating</span></div>
-        </button>
-      </div>
+      <button type="button" class="row-btn" data-mode="image">🎨<span><span class="row-title">Rasmlar yaratish</span><span class="row-sub">Vizuallashtiring va tahrirlang</span></span></button>
+      <button type="button" class="row-btn" data-mode="video">🎬<span><span class="row-title">Video yaratish</span><span class="row-sub">G‘oyalarni jonlantiring</span></span></button>
+      <button type="button" class="row-btn" data-mode="music">🎵<span><span class="row-title">Musiqa yaratish</span><span class="row-sub">Audio treklar yarating</span></span></button>
+      <button type="button" class="row-btn" data-mode="canvas">🧩<span><span class="row-title">Canvas</span><span class="row-sub">Kod yozing, slaydlar yarating</span></span></button>
     </section>
 
-    <main id="chat-container"></main>
+    <main id="chat"></main>
 
     <footer>
-      <div class="composer-tags" id="composer-tags"></div>
+      <div class="tags" id="tags"></div>
       <div class="input-box">
-        <button type="button" class="plus-btn" onclick="togglePlusSheet()">+</button>
-        <textarea id="prompt" rows="1" placeholder="Xabar yozing..." oninput="autoResize(this)" onfocus="closeAllOverlays()"></textarea>
-        <button type="button" class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+        <button type="button" class="plus-btn" id="btn-plus">+</button>
+        <textarea id="prompt" rows="1" placeholder="Xabar yozing..."></textarea>
+        <button type="button" class="send-btn" id="btn-send">➤</button>
       </div>
     </footer>
   </div>
 
   <script>
     const appEl = document.getElementById('app');
-    function syncViewport() {
+    function syncHeight() {
       if (window.visualViewport) {
         appEl.style.height = window.visualViewport.height + 'px';
         appEl.style.top = window.visualViewport.offsetTop + 'px';
       } else {
         appEl.style.height = window.innerHeight + 'px';
       }
-      window.scrollTo(0, 0);
     }
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', syncViewport);
-      window.visualViewport.addEventListener('scroll', syncViewport);
+      window.visualViewport.addEventListener('resize', syncHeight);
+      window.visualViewport.addEventListener('scroll', syncHeight);
     }
-    window.addEventListener('resize', syncViewport);
-    syncViewport();
+    window.addEventListener('resize', syncHeight);
+    syncHeight();
 
-    const STORAGE_KEY = 'idrox_ai_chats_v1';
-    let currentMode = 'chat';
-    let attachedItem = null;
-    let chats = [];
-    try { chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) { chats = []; }
-    let activeChatId = chats.length ? chats[0].id : createChatObj().id;
-
-    const chatContainer = document.getElementById('chat-container');
-    const promptInput = document.getElementById('prompt');
-    const sendBtn = document.getElementById('send-btn');
-    const composerTags = document.getElementById('composer-tags');
-
-    const MODE_META = {
-      chat:   { label: '💬 Chat', placeholder: 'Xabar yozing...' },
-      image:  { label: '🎨 Rasmlar yaratish', placeholder: 'Qanday rasm yaratay? Ta’riflang...' },
-      video:  { label: '🎬 Video yaratish', placeholder: 'Video ssenariysini tasvirlang...' },
-      music:  { label: '🎵 Musiqa yaratish', placeholder: 'Qo‘shiq matni yoki uslubini yozing...' },
-      canvas: { label: '🧩 Canvas', placeholder: 'Kod yoki slayd mavzusini yozing...' }
+    const KEY = 'idrox_ai_chats_v2';
+    const MODES = {
+      chat: { label: '💬 Chat', ph: 'Xabar yozing...' },
+      image: { label: '🎨 Rasmlar yaratish', ph: 'Qanday rasm yaratay? Ta’riflang...' },
+      video: { label: '🎬 Video yaratish', ph: 'Video ssenariysini tasvirlang...' },
+      music: { label: '🎵 Musiqa yaratish', ph: 'Qo‘shiq matni yoki uslubini yozing...' },
+      canvas: { label: '🧩 Canvas', ph: 'Kod yoki slayd mavzusini yozing...' }
     };
 
-    function saveChats() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); } catch (e) {} }
-    function createChatObj() {
-      const chat = { id: 'chat_' + Date.now(), title: 'Yangi suhbat', updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), items: [] };
-      chats.unshift(chat); saveChats(); return chat;
+    let mode = 'chat';
+    let attached = null;
+    let chats = [];
+    try { chats = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { chats = []; }
+    let activeId = chats.length ? chats[0].id : makeChat().id;
+
+    const chatEl = document.getElementById('chat');
+    const promptEl = document.getElementById('prompt');
+    const sendEl = document.getElementById('btn-send');
+    const tagsEl = document.getElementById('tags');
+    const drawerEl = document.getElementById('drawer');
+    const sheetEl = document.getElementById('plus-sheet');
+    const backdropEl = document.getElementById('backdrop');
+
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(chats)); } catch (e) {} }
+    function makeChat() {
+      const c = { id: 'c_' + Date.now(), title: 'Yangi suhbat', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), items: [] };
+      chats.unshift(c); save(); return c;
     }
-    function getActiveChat() {
-      let c = chats.find(x => x.id === activeChatId);
-      if (!c) { c = chats[0] || createChatObj(); activeChatId = c.id; }
+    function activeChat() {
+      let c = chats.find(x => x.id === activeId);
+      if (!c) { c = chats[0] || makeChat(); activeId = c.id; }
       return c;
     }
-    function closeAllOverlays() {
-      document.getElementById('history-drawer').classList.remove('open');
-      document.getElementById('plus-sheet').classList.remove('open');
-      document.getElementById('backdrop').classList.remove('open');
+    function closeOverlays() {
+      drawerEl.classList.remove('open');
+      sheetEl.classList.remove('open');
+      backdropEl.classList.remove('open');
     }
-    function togglePlusSheet() {
-      const sheet = document.getElementById('plus-sheet');
-      const isOpen = sheet.classList.contains('open');
-      closeAllOverlays();
-      if (!isOpen) {
-        promptInput.blur();
-        ['image', 'video', 'music', 'canvas'].forEach(m => {
-          const el = document.getElementById('opt-' + m);
-          if (el) el.classList.toggle('selected', currentMode === m);
-        });
-        sheet.classList.add('open');
-        document.getElementById('backdrop').classList.add('open');
+
+    document.getElementById('btn-drawer').addEventListener('click', () => {
+      closeOverlays(); promptEl.blur();
+      drawerEl.classList.add('open'); backdropEl.classList.add('open');
+      renderHistory();
+    });
+    document.getElementById('btn-close-drawer').addEventListener('click', closeOverlays);
+    document.getElementById('sheet-bar').addEventListener('click', closeOverlays);
+    backdropEl.addEventListener('click', closeOverlays);
+
+    document.getElementById('btn-plus').addEventListener('click', () => {
+      const open = sheetEl.classList.contains('open');
+      closeOverlays();
+      if (!open) {
+        promptEl.blur();
+        document.querySelectorAll('.row-btn').forEach(b => b.classList.toggle('selected', b.dataset.mode === mode));
+        sheetEl.classList.add('open'); backdropEl.classList.add('open');
+      }
+    });
+
+    document.querySelectorAll('[data-pick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const inputId = btn.dataset.pick;
+        closeOverlays();
+        setTimeout(() => { const inp = document.getElementById(inputId); if (inp) inp.click(); }, 50);
+      });
+    });
+
+    ['in-gallery', 'in-camera', 'in-file'].forEach(id => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        if (f.type && f.type.startsWith('image/')) {
+          const r = new FileReader();
+          r.onload = () => { attached = { name: f.name, url: r.result }; renderTags(); };
+          r.readAsDataURL(f);
+        } else {
+          attached = { name: f.name, url: null };
+          renderTags();
+        }
+        e.target.value = '';
+      });
+    });
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    function setMode(m) {
+      mode = m;
+      closeOverlays();
+      promptEl.placeholder = MODES[m].ph;
+      renderTags();
+      renderChat();
+    }
+
+    function renderTags() {
+      tagsEl.innerHTML = '';
+      if (mode !== 'chat') {
+        const t = document.createElement('span'); t.className = 'tag'; t.textContent = MODES[mode].label + ' ';
+        const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.addEventListener('click', () => setMode('chat'));
+        t.appendChild(x); tagsEl.appendChild(t);
+      }
+      if (attached) {
+        const t = document.createElement('span'); t.className = 'tag'; t.textContent = '📎 ' + attached.name + ' ';
+        const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.addEventListener('click', () => { attached = null; renderTags(); });
+        t.appendChild(x); tagsEl.appendChild(t);
       }
     }
-    function toggleHistory(open) {
-      closeAllOverlays();
-      if (open) {
-        promptInput.blur();
-        document.getElementById('history-drawer').classList.add('open');
-        document.getElementById('backdrop').classList.add('open');
-        renderHistoryList();
-      }
-    }
-    function triggerInput(id) {
-      closeAllOverlays();
-      setTimeout(() => { const el = document.getElementById(id); if (el) el.click(); }, 50);
-    }
-    function handleFilePicked(e, kind) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      if (file.type && file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = () => { attachedItem = { kind, name: file.name, previewUrl: reader.result }; renderComposerTags(); };
-        reader.readAsDataURL(file);
-      } else {
-        attachedItem = { kind, name: file.name, previewUrl: null };
-        renderComposerTags();
-      }
-      e.target.value = '';
-    }
-    function selectTool(mode) {
-      currentMode = mode; closeAllOverlays();
-      promptInput.placeholder = MODE_META[mode].placeholder;
-      renderComposerTags(); renderChat();
-    }
-    function renderComposerTags() {
-      composerTags.innerHTML = '';
-      if (currentMode !== 'chat') {
-        const p = document.createElement('span'); p.className = 'tag-pill'; p.textContent = MODE_META[currentMode].label + ' ';
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = '✕'; b.onclick = () => selectTool('chat');
-        p.appendChild(b); composerTags.appendChild(p);
-      }
-      if (attachedItem) {
-        const p = document.createElement('span'); p.className = 'tag-pill'; p.textContent = (attachedItem.previewUrl ? '🖼 ' : '📎 ') + attachedItem.name + ' ';
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = '✕'; b.onclick = () => { attachedItem = null; renderComposerTags(); };
-        p.appendChild(b); composerTags.appendChild(p);
-      }
-    }
-    function renderHistoryList() {
-      const listEl = document.getElementById('history-list');
-      const list = chats.filter(c => c.items && c.items.length > 0);
-      if (!list.length) { listEl.innerHTML = '<div class="empty-history">Hali saqlangan suhbatlar yo‘q.</div>'; return; }
-      listEl.innerHTML = '';
-      list.forEach(chat => {
-        const row = document.createElement('div');
-        row.className = 'history-item' + (chat.id === activeChatId ? ' active' : '');
-        row.onclick = () => { activeChatId = chat.id; renderChat(); closeAllOverlays(); };
-        const tb = document.createElement('div'); tb.className = 'history-text';
-        const t = document.createElement('div'); t.className = 'history-title'; t.textContent = chat.title;
-        const m = document.createElement('div'); m.className = 'history-meta'; m.textContent = chat.items.length + ' ta xabar · ' + chat.updatedAt;
-        tb.appendChild(t); tb.appendChild(m);
+
+    document.getElementById('btn-new-chat').addEventListener('click', () => {
+      activeId = makeChat().id; mode = 'chat'; attached = null;
+      promptEl.placeholder = MODES.chat.ph;
+      closeOverlays(); renderTags(); renderChat();
+    });
+
+    function renderHistory() {
+      const list = document.getElementById('history-list');
+      const items = chats.filter(c => c.items && c.items.length > 0);
+      if (!items.length) { list.innerHTML = '<div class="empty-msg">Hali saqlangan suhbatlar yo‘q.</div>'; return; }
+      list.innerHTML = '';
+      items.forEach(c => {
+        const row = document.createElement('div'); row.className = 'h-item' + (c.id === activeId ? ' active' : '');
+        const left = document.createElement('div'); left.style.flex = '1'; left.style.overflow = 'hidden';
+        left.innerHTML = '<div class="h-title"></div><div class="h-meta"></div>';
+        left.querySelector('.h-title').textContent = c.title;
+        left.querySelector('.h-meta').textContent = c.items.length + ' xabar · ' + c.time;
+        left.addEventListener('click', () => { activeId = c.id; closeOverlays(); renderChat(); });
         const del = document.createElement('button'); del.type = 'button'; del.className = 'del-btn'; del.textContent = '🗑';
-        del.onclick = (ev) => {
-          ev.stopPropagation();
-          chats = chats.filter(c => c.id !== chat.id); saveChats();
-          if (activeChatId === chat.id) { activeChatId = (chats[0] || createChatObj()).id; renderChat(); }
-          renderHistoryList();
-        };
-        row.appendChild(tb); row.appendChild(del); listEl.appendChild(row);
+        del.addEventListener('click', (e) => {
+          e.stopPropagation();
+          chats = chats.filter(x => x.id !== c.id); save();
+          if (activeId === c.id) { activeId = (chats[0] || makeChat()).id; renderChat(); }
+          renderHistory();
+        });
+        row.appendChild(left); row.appendChild(del); list.appendChild(row);
       });
     }
-    function clearAllHistory() { chats = []; saveChats(); activeChatId = createChatObj().id; renderChat(); renderHistoryList(); }
-    function startNewChat() {
-      activeChatId = createChatObj().id; currentMode = 'chat'; attachedItem = null;
-      promptInput.placeholder = MODE_META.chat.placeholder; renderComposerTags(); renderChat();
+
+    promptEl.addEventListener('focus', closeOverlays);
+    promptEl.addEventListener('input', () => {
+      promptEl.style.height = 'auto';
+      promptEl.style.height = Math.min(promptEl.scrollHeight, 96) + 'px';
+    });
+
+    function bubble(item) {
+      const d = document.createElement('div'); d.className = 'msg ' + item.role;
+      if (item.text) { const p = document.createElement('div'); p.textContent = item.text; d.appendChild(p); }
+      if (item.img) { const im = document.createElement('img'); im.src = item.img; d.appendChild(im); }
+      return d;
     }
-    function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 96) + 'px'; }
-    function createBubble(item) {
-      const div = document.createElement('div'); div.className = 'msg ' + item.role;
-      if (item.fileName && !item.imageUrl) { const b = document.createElement('div'); b.className = 'file-badge'; b.textContent = '📎 ' 
+
+    function renderChat() {
+      const c = activeChat();
+      chatEl.innerHTML = '';
+      if (!c.items || !c.items.length) {
+        const w = document.createElement('div'); w.className = 'welcome';
+        w.innerHTML = '<img src="logo.png" alt="IDROX AI" onerror="this.style.display=\'none\'" /><h1>Salom! Men IDROX AI</h1><p>Savol bering yoki + tugmasidan vosita tanlang.</p><div class="mode-switch"></div>';
+        const sw = w.querySelector('.mode-switch');
+        const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'mode-btn' + (mode === 'chat' ? ' active' : ''); b1.textContent = '💬 Chat'; b1.addEventListener('click', () => setMode('chat'));
+        const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'mode-btn' + (mode === 'image' ? ' active' : ''); b2.textContent = '🎨 Rasm'; b2.addEventListener('click', () => setMode('image'));
+        sw.appendChild(b1); sw.appendChild(b2);
+        chatEl.appendChild(w);
+        return;
+      }
+      c.items.forEach(it => chatEl.appendChild(bubble(it)));
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function addItem(item) {
+      const c = activeChat(); c.items.push(item);
+      if (item.role === 'user' && c.title === 'Yangi suhbat') {
+        const t = item.text || 'Suhbat';
+        c.title = t.slice(0, 36) + (t.length > 36 ? '...' : '');
+      }
+      c.time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      chats = [c, ...chats.filter(x => x.id !== c.id)]; save();
+    }
+
+    sendEl.addEventListener('click', async () => {
+      const txt = promptEl.value.trim();
+      if (!txt && !attached) return;
+      closeOverlays();
+
+      const uItem = { role: 'user', text: (attached ? '[📎 ' + attached.name + '] ' : '') + txt, img: attached ? attached.url : null };
+      addItem(uItem); renderChat();
+
+      const att = attached; attached = null; renderTags();
+      promptEl.value = ''; promptEl.style.height = 'auto'; sendEl.disabled = true;
+
+      const load = document.createElement('div'); load.className = 'msg ai';
+      load.textContent = mode === 'image' ? 'Rasm yaratilmoqda...' : 'Yozmoqda...';
+      chatEl.appendChild(load); chatEl.scrollTop = chatEl.scrollHeight;
+
+      try {
+        if (mode === 'image') {
+          const res = await fetch('/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: txt || (att && att.name) || '' }) });
+          const data = await res.json();
+          const url = data.image || data.url || data.imageUrl;
+          if (url) { addItem({ role: 'ai', text: '', img: url }); }
+          else { addItem({ rol
