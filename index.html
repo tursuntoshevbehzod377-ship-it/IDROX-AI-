@@ -1,242 +1,539 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>IDROX AI</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;background:#fff;color:#111827}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:#fff}
+button{cursor:pointer;touch-action:manipulation}
+
+/* HEADER */
+header{
+height:54px;flex-shrink:0;padding:0 12px;
+border-bottom:1px solid #f1f5f9;
+display:grid;grid-template-columns:44px 1fr 44px;
+align-items:center;background:#fff;z-index:20
+}
+.header-left,.header-right{display:flex;align-items:center}
+.header-right{justify-content:flex-end}
+.brand{display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:700;color:#0f172a}
+.brand img{width:32px;height:32px;object-fit:contain;border-radius:8px}
+.two-line-btn,.new-chat-btn{
+width:36px;height:36px;border:1px solid #e2e8f0;
+border-radius:10px;background:#f8fafc;color:#0f172a;
+display:flex;align-items:center;justify-content:center
+}
+.two-line-btn{flex-direction:column;gap:5px}
+.two-line-btn span{width:16px;height:2px;background:#0f172a;border-radius:2px}
+.new-chat-btn{font-size:21px}
+
+/* OVERLAYS */
+.backdrop{display:none;position:fixed;inset:0;background:#0f172a55;z-index:30}
+.backdrop.open{display:block}
+.drawer{
+position:fixed;top:0;left:-290px;width:280px;max-width:85vw;
+height:100%;background:#fff;z-index:50;
+display:flex;flex-direction:column;
+border-right:1px solid #e2e8f0;transition:left .2s
+}
+.drawer.open{left:0}
+.drawer-top{height:54px;padding:0 14px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.small-btn{padding:7px 10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc}
+.history-list{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px}
+.h-item{padding:11px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;display:flex;justify-content:space-between;gap:8px}
+.h-title{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.h-meta{font-size:11px;color:#64748b;margin-top:3px}
+.del-btn{border:0;background:transparent;color:#dc2626}
+.empty-msg{text-align:center;color:#64748b;padding:25px 10px;font-size:13px}
+
+/* PLUS MENU */
+.plus-sheet{
+position:fixed;left:10px;right:10px;bottom:-100%;
+max-width:440px;margin:auto;background:#fff;
+border:1px solid #e2e8f0;border-radius:20px;
+padding:12px;z-index:45;transition:bottom .2s;
+box-shadow:0 10px 28px #0002;max-height:55%;overflow-y:auto
+}
+.plus-sheet.open{bottom:66px}
+.sheet-bar{width:34px;height:4px;background:#cbd5e1;border-radius:9px;margin:0 auto 12px}
+.top-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.card-btn{border:0;background:#f1f3f5;border-radius:14px;padding:12px 5px;display:flex;flex-direction:column;gap:5px;align-items:center;font-size:12px;font-weight:600}
+.row-btn{width:100%;border:0;background:transparent;padding:10px;border-radius:12px;display:flex;align-items:center;gap:10px;text-align:left}
+.row-btn.selected{background:#f1f5f9}
+.row-title{display:block;font-size:13px;font-weight:600}
+.row-sub{display:block;font-size:11px;color:#64748b}
+
+/* CHAT */
+#chat{flex:1;min-height:0;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.welcome{margin:auto;text-align:center;max-width:320px;padding:10px}
+.welcome img{width:60px;height:60px;object-fit:contain;margin-bottom:10px}
+.welcome h1{font-size:20px;margin-bottom:5px}
+.welcome p{font-size:13px;color:#64748b;margin-bottom:14px}
+.mode-switch{display:inline-flex;background:#f1f5f9;padding:4px;border-radius:12px;gap:4px}
+.mode-btn{border:0;background:transparent;padding:7px 13px;border-radius:9px;font-size:13px;font-weight:600}
+.mode-btn.active{background:#fff;box-shadow:0 1px 3px #0002}
+.msg{max-width:85%;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;background:#0f172a;color:#fff;border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:#f8fafc;color:#1e293b;border:1px solid #e2e8f0;border-bottom-left-radius:4px}
+.msg img{max-width:100%;border-radius:12px;margin-top:6px;display:block}
+
+/* FOOTER */
+footer{padding:8px 12px 10px;border-top:1px solid #f1f5f9;flex-shrink:0;background:#fff;z-index:20}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tags:empty{display:none}
+.tag{background:#eef2ff;border:1px solid #c7d2fe;padding:4px 9px;border-radius:99px;font-size:12px}
+.tag button{border:0;background:transparent;margin-left:5px}
+.input-box{display:flex;align-items:flex-end;gap:6px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:20px;padding:5px 7px}
+.plus-btn,.send-btn{width:35px;height:35px;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.plus-btn{background:#e2e8f0;font-size:21px}
+.send-btn{background:#0f172a;color:white;font-size:17px}
+.send-btn:disabled{opacity:.4}
+textarea{flex:1;min-width:0;border:0;background:transparent;resize:none;outline:none;font-size:15px;line-height:1.4;max-height:96px;padding:7px 4px;color:#0f172a}
+</style>
+</head>
+
+<body>
+<div id="app">
+
+<input type="file" id="in-gallery" accept="image/*" hidden>
+<input type="file" id="in-camera" accept="image/*" capture="environment" hidden>
+<input type="file" id="in-file" hidden>
+
 <header>
-  <div class="header-left">
-    <button type="button" class="new-chat-btn"
-      id="btn-new-chat" aria-label="Yangi suhbat">
-      ✏️
-    </button>
-  </div>
+ <div class="header-left">
+  <button class="two-line-btn" id="btn-drawer" aria-label="Xotira">
+   <span></span><span></span>
+  </button>
+ </div>
 
-  <div class="brand">
-    <img src="logo.png" alt="IDROX AI"
-      onerror="this.style.display='none'" />
-    <span>IDROX AI</span>
-  </div>
+ <div class="brand">
+  <img src="logo.png" alt="IDROX AI" onerror="this.style.display='none'">
+  <span>IDROX AI</span>
+ </div>
 
-  <div class="header-right">
-    <button type="button" class="two-line-btn"
-      id="btn-drawer" aria-label="Suhbatlar">
-      <span></span>
-      <span></span>
-    </button>
-  </div>
-</header>>
-      </div>
-    </footer>
-  </div>
+ <div class="header-right">
+  <button class="new-chat-btn" id="btn-new-chat" aria-label="Yangi suhbat">✏️</button>
+ </div>
+</header>
 
-  <script>
-    const appEl = document.getElementById('app');
-    function syncHeight() {
-      if (window.visualViewport) {
-        appEl.style.height = window.visualViewport.height + 'px';
-        appEl.style.top = window.visualViewport.offsetTop + 'px';
-      } else {
-        appEl.style.height = window.innerHeight + 'px';
-      }
-    }
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', syncHeight);
-      window.visualViewport.addEventListener('scroll', syncHeight);
-    }
-    window.addEventListener('resize', syncHeight);
-    syncHeight();
+<div class="backdrop" id="backdrop"></div>
 
-    const KEY = 'idrox_ai_chats_v2';
-    const MODES = {
-      chat: { label: '💬 Chat', ph: 'Xabar yozing...' },
-      image: { label: '🎨 Rasmlar yaratish', ph: 'Qanday rasm yaratay? Ta’riflang...' },
-      video: { label: '🎬 Video yaratish', ph: 'Video ssenariysini tasvirlang...' },
-      music: { label: '🎵 Musiqa yaratish', ph: 'Qo‘shiq matni yoki uslubini yozing...' },
-      canvas: { label: '🧩 Canvas', ph: 'Kod yoki slayd mavzusini yozing...' }
-    };
+<aside class="drawer" id="drawer">
+ <div class="drawer-top">
+  <span>Xotira va suhbatlar</span>
+  <button class="small-btn" id="btn-close">✕</button>
+ </div>
+ <div class="history-list" id="history-list"></div>
+</aside>
 
-    let mode = 'chat';
-    let attached = null;
-    let chats = [];
-    try { chats = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { chats = []; }
-    let activeId = chats.length ? chats[0].id : makeChat().id;
+<section class="plus-sheet" id="plus-sheet">
+ <div class="sheet-bar" id="sheet-bar"></div>
+ <div class="top-grid">
+  <button class="card-btn" data-pick="in-gallery">🖼<span>Suratlar</span></button>
+  <button class="card-btn" data-pick="in-camera">📷<span>Kamera</span></button>
+  <button class="card-btn" data-pick="in-file">📎<span>Fayllar</span></button>
+ </div>
+ <button class="row-btn" data-mode="image">🎨 <span><span class="row-title">Rasmlar yaratish</span><span class="row-sub">Rasm yaratish va tahrirlash</span></span></button>
+ <button class="row-btn" data-mode="video">🎬 <span><span class="row-title">Video yaratish</span><span class="row-sub">Video g‘oyalari</span></span></button>
+ <button class="row-btn" data-mode="music">🎵 <span><span class="row-title">Musiqa yaratish</span><span class="row-sub">Qo‘shiq va musiqa</span></span></button>
+ <button class="row-btn" data-mode="canvas">🧩 <span><span class="row-title">Canvas</span><span class="row-sub">Kod va loyihalar</span></span></button>
+</section>
 
-    const chatEl = document.getElementById('chat');
-    const promptEl = document.getElementById('prompt');
-    const sendEl = document.getElementById('btn-send');
-    const tagsEl = document.getElementById('tags');
-    const drawerEl = document.getElementById('drawer');
-    const sheetEl = document.getElementById('plus-sheet');
-    const backdropEl = document.getElementById('backdrop');
+<main id="chat"></main>
 
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(chats)); } catch (e) {} }
-    function makeChat() {
-      const c = { id: 'c_' + Date.now(), title: 'Yangi suhbat', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), items: [] };
-      chats.unshift(c); save(); return c;
-    }
-    function activeChat() {
-      let c = chats.find(x => x.id === activeId);
-      if (!c) { c = chats[0] || makeChat(); activeId = c.id; }
-      return c;
-    }
-    function closeOverlays() {
-      drawerEl.classList.remove('open');
-      sheetEl.classList.remove('open');
-      backdropEl.classList.remove('open');
-    }
+<footer>
+ <div class="tags" id="tags"></div>
+ <div class="input-box">
+  <button class="plus-btn" id="btn-plus">+</button>
+  <textarea id="prompt" rows="1" placeholder="Xabar yozing..."></textarea>
+  <button class="send-btn" id="btn-send">➤</button>
+ </div>
+</footer>
+</div>
 
-    document.getElementById('btn-drawer').addEventListener('click', () => {
-      closeOverlays(); promptEl.blur();
-      drawerEl.classList.add('open'); backdropEl.classList.add('open');
-      renderHistory();
-    });
-    document.getElementById('btn-close-drawer').addEventListener('click', closeOverlays);
-    document.getElementById('sheet-bar').addEventListener('click', closeOverlays);
-    backdropEl.addEventListener('click', closeOverlays);
+<script>
+const KEY='idrox_ai_chats_v2';
 
-    document.getElementById('btn-plus').addEventListener('click', () => {
-      const open = sheetEl.classList.contains('open');
-      closeOverlays();
-      if (!open) {
-        promptEl.blur();
-        document.querySelectorAll('.row-btn').forEach(b => b.classList.toggle('selected', b.dataset.mode === mode));
-        sheetEl.classList.add('open'); backdropEl.classList.add('open');
-      }
-    });
+const MODES={
+ chat:{label:'💬 Chat',ph:'Xabar yozing...'},
+ image:{label:'🎨 Rasmlar yaratish',ph:'Qanday rasm yaratay?'},
+ video:{label:'🎬 Video yaratish',ph:'Video ssenariysini yozing...'},
+ music:{label:'🎵 Musiqa yaratish',ph:'Qo‘shiq yoki musiqa yozing...'},
+ canvas:{label:'🧩 Canvas',ph:'Kod yoki loyiha mavzusini yozing...'}
+};
 
-    document.querySelectorAll('[data-pick]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const inputId = btn.dataset.pick;
-        closeOverlays();
-        setTimeout(() => { const inp = document.getElementById(inputId); if (inp) inp.click(); }, 50);
-      });
-    });
+let chats=[];
+try{chats=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){}
+let activeId=chats[0]?.id||null;
+let mode='chat';
+let attached=null;
+let busy=false;
 
-    ['in-gallery', 'in-camera', 'in-file'].forEach(id => {
-      document.getElementById(id).addEventListener('change', (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (!f) return;
-        if (f.type && f.type.startsWith('image/')) {
-          const r = new FileReader();
-          r.onload = () => { attached = { name: f.name, url: r.result }; renderTags(); };
-          r.readAsDataURL(f);
-        } else {
-          attached = { name: f.name, url: null };
-          renderTags();
-        }
-        e.target.value = '';
-      });
-    });
+const $=id=>document.getElementById(id);
+const chatEl=$('chat');
+const promptEl=$('prompt');
+const sendEl=$('btn-send');
 
-    document.querySelectorAll('[data-mode]').forEach(btn => {
-      btn.addEventListener('click', () => setMode(btn.dataset.mode));
-    });
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(chats));}
+ catch(e){console.warn('Xotirani saqlash imkoni bo‘lmadi',e);}
+}
 
-    function setMode(m) {
-      mode = m;
-      closeOverlays();
-      promptEl.placeholder = MODES[m].ph;
-      renderTags();
-      renderChat();
-    }
+function makeChat(){
+ const c={
+  id:'c_'+Date.now(),
+  title:'Yangi suhbat',
+  time:new Date().toLocaleTimeString(),
+  items:[]
+ };
+ chats.unshift(c);
+ activeId=c.id;
+ save();
+ return c;
+}
 
-    function renderTags() {
-      tagsEl.innerHTML = '';
-      if (mode !== 'chat') {
-        const t = document.createElement('span'); t.className = 'tag'; t.textContent = MODES[mode].label + ' ';
-        const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.addEventListener('click', () => setMode('chat'));
-        t.appendChild(x); tagsEl.appendChild(t);
-      }
-      if (attached) {
-        const t = document.createElement('span'); t.className = 'tag'; t.textContent = '📎 ' + attached.name + ' ';
-        const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.addEventListener('click', () => { attached = null; renderTags(); });
-        t.appendChild(x); tagsEl.appendChild(t);
-      }
-    }
+function activeChat(){
+ let c=chats.find(x=>x.id===activeId);
+ if(!c)c=makeChat();
+ return c;
+}
 
-    document.getElementById('btn-new-chat').addEventListener('click', () => {
-      activeId = makeChat().id; mode = 'chat'; attached = null;
-      promptEl.placeholder = MODES.chat.ph;
-      closeOverlays(); renderTags(); renderChat();
-    });
+if(!activeId)makeChat();
 
-    function renderHistory() {
-      const list = document.getElementById('history-list');
-      const items = chats.filter(c => c.items && c.items.length > 0);
-      if (!items.length) { list.innerHTML = '<div class="empty-msg">Hali saqlangan suhbatlar yo‘q.</div>'; return; }
-      list.innerHTML = '';
-      items.forEach(c => {
-        const row = document.createElement('div'); row.className = 'h-item' + (c.id === activeId ? ' active' : '');
-        const left = document.createElement('div'); left.style.flex = '1'; left.style.overflow = 'hidden';
-        left.innerHTML = '<div class="h-title"></div><div class="h-meta"></div>';
-        left.querySelector('.h-title').textContent = c.title;
-        left.querySelector('.h-meta').textContent = c.items.length + ' xabar · ' + c.time;
-        left.addEventListener('click', () => { activeId = c.id; closeOverlays(); renderChat(); });
-        const del = document.createElement('button'); del.type = 'button'; del.className = 'del-btn'; del.textContent = '🗑';
-        del.addEventListener('click', (e) => {
-          e.stopPropagation();
-          chats = chats.filter(x => x.id !== c.id); save();
-          if (activeId === c.id) { activeId = (chats[0] || makeChat()).id; renderChat(); }
-          renderHistory();
-        });
-        row.appendChild(left); row.appendChild(del); list.appendChild(row);
-      });
-    }
+function closeOverlays(){
+ $('drawer').classList.remove('open');
+ $('plus-sheet').classList.remove('open');
+ $('backdrop').classList.remove('open');
+}
 
-    promptEl.addEventListener('focus', closeOverlays);
-    promptEl.addEventListener('input', () => {
-      promptEl.style.height = 'auto';
-      promptEl.style.height = Math.min(promptEl.scrollHeight, 96) + 'px';
-    });
+$('btn-drawer').onclick=()=>{
+ closeOverlays();
+ $('drawer').classList.add('open');
+ $('backdrop').classList.add('open');
+ renderHistory();
+};
 
-    function bubble(item) {
-      const d = document.createElement('div'); d.className = 'msg ' + item.role;
-      if (item.text) { const p = document.createElement('div'); p.textContent = item.text; d.appendChild(p); }
-      if (item.img) { const im = document.createElement('img'); im.src = item.img; d.appendChild(im); }
-      return d;
-    }
+$('btn-close').onclick=closeOverlays;
+$('sheet-bar').onclick=closeOverlays;
+$('backdrop').onclick=closeOverlays;
 
-    function renderChat() {
-      const c = activeChat();
-      chatEl.innerHTML = '';
-      if (!c.items || !c.items.length) {
-        const w = document.createElement('div'); w.className = 'welcome';
-        w.innerHTML = '<img src="logo.png" alt="IDROX AI" onerror="this.style.display=\'none\'" /><h1>Salom! Men IDROX AI</h1><p>Savol bering yoki + tugmasidan vosita tanlang.</p><div class="mode-switch"></div>';
-        const sw = w.querySelector('.mode-switch');
-        const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'mode-btn' + (mode === 'chat' ? ' active' : ''); b1.textContent = '💬 Chat'; b1.addEventListener('click', () => setMode('chat'));
-        const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'mode-btn' + (mode === 'image' ? ' active' : ''); b2.textContent = '🎨 Rasm'; b2.addEventListener('click', () => setMode('image'));
-        sw.appendChild(b1); sw.appendChild(b2);
-        chatEl.appendChild(w);
-        return;
-      }
-      c.items.forEach(it => chatEl.appendChild(bubble(it)));
-      chatEl.scrollTop = chatEl.scrollHeight;
-    }
+$('btn-new-chat').onclick=()=>{
+ makeChat();
+ mode='chat';
+ attached=null;
+ promptEl.value='';
+ promptEl.style.height='auto';
+ promptEl.placeholder=MODES.chat.ph;
+ closeOverlays();
+ renderTags();
+ renderChat();
+};
 
-    function addItem(item) {
-      const c = activeChat(); c.items.push(item);
-      if (item.role === 'user' && c.title === 'Yangi suhbat') {
-        const t = item.text || 'Suhbat';
-        c.title = t.slice(0, 36) + (t.length > 36 ? '...' : '');
-      }
-      c.time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      chats = [c, ...chats.filter(x => x.id !== c.id)]; save();
-    }
+$('btn-plus').onclick=()=>{
+ const wasOpen=$('plus-sheet').classList.contains('open');
+ closeOverlays();
+ if(!wasOpen){
+  $('plus-sheet').classList.add('open');
+  $('backdrop').classList.add('open');
+  document.querySelectorAll('.row-btn').forEach(b=>{
+   b.classList.toggle('selected',b.dataset.mode===mode);
+  });
+ }
+};
 
-    sendEl.addEventListener('click', async () => {
-      const txt = promptEl.value.trim();
-      if (!txt && !attached) return;
-      closeOverlays();
+document.querySelectorAll('[data-pick]').forEach(b=>{
+ b.onclick=()=>{
+  const id=b.dataset.pick;
+  closeOverlays();
+  $(id).click();
+ };
+});
 
-      const uItem = { role: 'user', text: (attached ? '[📎 ' + attached.name + '] ' : '') + txt, img: attached ? attached.url : null };
-      addItem(uItem); renderChat();
+['in-gallery','in-camera','in-file'].forEach(id=>{
+ $(id).onchange=e=>{
+  const f=e.target.files?.[0];
+  if(!f)return;
 
-      const att = attached; attached = null; renderTags();
-      promptEl.value = ''; promptEl.style.height = 'auto'; sendEl.disabled = true;
+  if(f.type.startsWith('image/')){
+   const reader=new FileReader();
+   reader.onload=()=>{
+    attached={name:f.name,url:reader.result};
+    renderTags();
+   };
+   reader.readAsDataURL(f);
+  }else{
+   attached={name:f.name,url:null};
+   renderTags();
+  }
+  e.target.value='';
+ };
+});
 
-      const load = document.createElement('div'); load.className = 'msg ai';
-      load.textContent = mode === 'image' ? 'Rasm yaratilmoqda...' : 'Yozmoqda...';
-      chatEl.appendChild(load); chatEl.scrollTop = chatEl.scrollHeight;
+document.querySelectorAll('[data-mode]').forEach(b=>{
+ b.onclick=()=>setMode(b.dataset.mode);
+});
 
-      try {
-        if (mode === 'image') {
-          const res = await fetch('/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: txt || (att && att.name) || '' }) });
-          const data = await res.json();
-          const url = data.image || data.url || data.imageUrl;
-          if (url) { addItem({ role: 'ai', text: '', img: url }); }
-          else { addItem({ rol
+function setMode(m){
+ if(!MODES[m])return;
+ mode=m;
+ closeOverlays();
+ promptEl.placeholder=MODES[m].ph;
+ renderTags();
+ renderChat();
+}
+
+function renderTags(){
+ $('tags').innerHTML='';
+ if(mode!=='chat'){
+  const t=document.createElement('span');
+  t.className='tag';
+  t.textContent=MODES[mode].label+' ';
+  const x=document.createElement('button');
+  x.textContent='✕';
+  x.onclick=()=>setMode('chat');
+  t.appendChild(x);
+  $('tags').appendChild(t);
+ }
+ if(attached){
+  const t=document.createElement('span');
+  t.className='tag';
+  t.textContent='📎 '+attached.name+' ';
+  const x=document.createElement('button');
+  x.textContent='✕';
+  x.onclick=()=>{attached=null;renderTags();};
+  t.appendChild(x);
+  $('tags').appendChild(t);
+ }
+}
+
+function bubble(item){
+ const d=document.createElement('div');
+ d.className='msg '+item.role;
+ if(item.text){
+  const p=document.createElement('div');
+  p.textContent=item.text;
+  d.appendChild(p);
+ }
+ if(item.img){
+  const im=document.createElement('img');
+  im.src=item.img;
+  im.alt='IDROX AI';
+  d.appendChild(im);
+ }
+ return d;
+}
+
+function renderChat(){
+ const c=activeChat();
+ chatEl.innerHTML='';
+
+ if(!c.items.length){
+  const w=document.createElement('div');
+  w.className='welcome';
+  w.innerHTML=`
+   <img src="logo.png" onerror="this.style.display='none'">
+   <h1>Salom! Men IDROX AI</h1>
+   <p>Savol bering yoki + tugmasidan vosita tanlang.</p>
+   <div class="mode-switch">
+    <button class="mode-btn ${mode==='chat'?'active':''}" id="welcome-chat">💬 Chat</button>
+    <button class="mode-btn ${mode==='image'?'active':''}" id="welcome-image">🎨 Rasm</button>
+   </div>`;
+  chatEl.appendChild(w);
+  $('welcome-chat').onclick=()=>setMode('chat');
+  $('welcome-image').onclick=()=>setMode('image');
+  return;
+ }
+
+ c.items.forEach(it=>chatEl.appendChild(bubble(it)));
+ chatEl.scrollTop=chatEl.scrollHeight;
+}
+
+function addItem(item){
+ const c=activeChat();
+ c.items.push(item);
+
+ if(item.role==='user'&&c.title==='Yangi suhbat'){
+  c.title=(item.text||'Suhbat').slice(0,36);
+ }
+ c.time=new Date().toLocaleTimeString();
+ chats=[c,...chats.filter(x=>x.id!==c.id)];
+ save();
+}
+
+function renderHistory(){
+ const list=$('history-list');
+ list.innerHTML='';
+ const items=chats.filter(c=>c.items?.length);
+
+ if(!items.length){
+  list.innerHTML='<div class="empty-msg">Hali saqlangan suhbatlar yo‘q.</div>';
+  return;
+ }
+
+ items.forEach(c=>{
+  const row=document.createElement('div');
+  row.className='h-item';
+
+  const left=document.createElement('div');
+  left.style.flex='1';
+  left.style.minWidth='0';
+  left.innerHTML='<div class="h-title"></div><div class="h-meta"></div>';
+  left.querySelector('.h-title').textContent=c.title;
+  left.querySelector('.h-meta').textContent=c.items.length+' xabar · '+c.time;
+
+  left.onclick=()=>{
+   activeId=c.id;
+   closeOverlays();
+   renderChat();
+  };
+
+  const del=document.createElement('button');
+  del.className='del-btn';
+  del.textContent='🗑';
+  del.onclick=e=>{
+   e.stopPropagation();
+   chats=chats.filter(x=>x.id!==c.id);
+   if(activeId===c.id){
+    activeId=chats[0]?.id||null;
+    if(!activeId)makeChat();
+   }
+   save();
+   renderHistory();
+   renderChat();
+  };
+
+  row.append(left,del);
+  list.appendChild(row);
+ });
+}
+
+promptEl.onfocus=closeOverlays;
+promptEl.oninput=()=>{
+ promptEl.style.height='auto';
+ promptEl.style.height=Math.min(promptEl.scrollHeight,96)+'px';
+};
+
+async function sendMessage(){
+ if(busy)return;
+
+ const txt=promptEl.value.trim();
+ if(!txt&&!attached)return;
+
+ closeOverlays();
+
+ const currentMode=mode;
+ const att=attached;
+
+ const userItem={
+  role:'user',
+  text:(att?'[📎 '+att.name+'] ':'')+txt,
+  img:att?.url||null
+ };
+
+ addItem(userItem);
+ renderChat();
+
+ attached=null;
+ promptEl.value='';
+ promptEl.style.height='auto';
+ renderTags();
+
+ busy=true;
+ sendEl.disabled=true;
+
+ const load=document.createElement('div');
+ load.className='msg ai';
+ load.textContent=currentMode==='image'?'Rasm yaratilmoqda...':'Yozmoqda...';
+ chatEl.appendChild(load);
+ chatEl.scrollTop=chatEl.scrollHeight;
+
+ try{
+  let data;
+
+  if(currentMode==='image'){
+   const res=await fetch('/api/image',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({prompt:txt})
+   });
+   if(!res.ok)throw new Error('Rasm API xatosi: '+res.status);
+   data=await res.json();
+
+   const url=data.image||data.url||data.imageUrl;
+   if(!url)throw new Error(data.error||'Rasm yaratilmadi.');
+
+   addItem({role:'ai',text:data.text||'Mana sizning rasmingiz!',img:url});
+
+  }else{
+   const res=await fetch('/api/chat',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+     message:txt,
+     mode:currentMode,
+     history:activeChat().items.slice(-12).map(x=>({
+      role:x.role,
+      content:x.text||''
+     }))
+    })
+   });
+
+   if(!res.ok)throw new Error('Chat API xatosi: '+res.status);
+   data=await res.json();
+
+   const answer=data.reply||data.answer||data.text||data.message;
+   if(!answer)throw new Error(data.error||'AI javobi kelmadi.');
+
+   addItem({role:'ai',text:answer});
+  }
+
+ }catch(err){
+  addItem({
+   role:'ai',
+   text:'Xatolik: '+err.message+
+   '\n\nAPI xizmatini va server ulanishini tekshiring.'
+  });
+ }finally{
+  load.remove();
+  busy=false;
+  sendEl.disabled=false;
+  renderChat();
+  if($('drawer').classList.contains('open'))renderHistory();
+ }
+}
+
+sendEl.onclick=sendMessage;
+
+promptEl.onkeydown=e=>{
+ if(e.key==='Enter'&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+};
+
+function syncHeight(){
+ if(window.visualViewport){
+  $('app').style.height=window.visualViewport.height+'px';
+  $('app').style.top=window.visualViewport.offsetTop+'px';
+ }else{
+  $('app').style.height=window.innerHeight+'px';
+ }
+}
+
+if(window.visualViewport){
+ window.visualViewport.addEventListener('resize',syncHeight);
+ window.visualViewport.addEventListener('scroll',syncHeight);
+}
+window.addEventListener('resize',syncHeight);
+
+syncHeight();
+renderTags();
+renderChat();
+</script>
+</body>
+</html>
