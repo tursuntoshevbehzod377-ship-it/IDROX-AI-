@@ -1,672 +1,369 @@
-
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffffff">
-<title>IDROX AI</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IDROX AI</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
 
-<style>
-*{box-sizing:border-box}
-:root{
---cyan:#35e9f5;
---green:#56f5b0;
---pink:#ed4cda
-}
-body{
-margin:0;background:#fff;color:#effaff;
-font-family:Arial,sans-serif;height:100dvh;overflow:hidden
-}
-button,textarea,input{font:inherit}
-button{cursor:pointer;color:inherit}
-.app{height:100dvh;display:flex;background:#fff}
-.sidebar{
-width:270px;background:#fff;border-right:1px solid #e2e8ee;
-padding:16px;display:flex;flex-direction:column;z-index:5;color:#253443
-}
-.brand{display:flex;align-items:center;gap:10px;font-weight:bold;letter-spacing:2px;margin-bottom:25px}
-.brand img{width:42px;height:42px;object-fit:contain}
-.neon{
-background:linear-gradient(90deg,#16bcca,#19bd8c,#d94bc9);
-color:transparent;background-clip:text
-}
-.new{
-padding:13px;border:1px solid #b9e8e9;border-radius:12px;
-background:#effafa;text-align:left;color:#167e86
-}
-.section{font-size:11px;color:#8493a1;margin:25px 5px 10px;letter-spacing:1px}
-.menuitem{
-padding:12px;border:0;border-radius:10px;background:transparent;
-text-align:left;color:#344454;width:100%
-}
-.menuitem:hover{background:#edf5f8}
-.history{overflow:auto;flex:1}
-.bottom{border-top:1px solid #e2e8ee;padding-top:15px;color:#159d7d;font-size:12px}
-.main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%;color:#253443}
-.top{
-height:62px;flex-shrink:0;display:flex;align-items:center;
-gap:12px;padding:0 16px;border-bottom:1px solid #e2e8ee;background:#fff
-}
-.icon{
-background:#f4f7fa;border:1px solid #dce5ec;border-radius:10px;
-padding:9px 12px;font-size:20px;color:#263746
-}
-.topname{font-weight:bold;letter-spacing:2px}
-.topname small{display:block;color:#8295a5;font-size:10px;letter-spacing:0;margin-top:3px}
-.chat{flex:1;min-height:0;overflow:auto;padding:20px 14px;background:#fff}
-.welcome{text-align:center;margin:4vh auto 25px}
-.logo{width:160px;height:160px;object-fit:contain;filter:drop-shadow(0 0 14px #1ce6e855)}
-.welcome h1{font-size:27px;margin:12px;color:#253443}
-.welcome p{color:#647585}
-.modes{display:flex;justify-content:center;gap:10px;margin:20px}
-.mode{
-border:1px solid #dce5ec;background:#f2f6f9;border-radius:25px;
-padding:9px 20px;color:#405365
-}
-.mode.active{background:#e1f8f5;border-color:#16bcca;color:#087c80}
-.tools{
-display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
-max-width:650px;margin:20px auto
-}
-.tool{
-background:#f5f8fb;border:1px solid #dce5ec;border-radius:22px;
-padding:10px 13px;font-size:12px;color:#344454
-}
-.tool:hover{border-color:#16bcca}
-.messages{max-width:800px;margin:auto;display:flex;flex-direction:column;gap:14px}
-.msg{
-max-width:88%;padding:12px 15px;border-radius:14px;
-white-space:pre-wrap;line-height:1.55;font-size:14px;
-overflow-wrap:anywhere
-}
-.user{align-self:flex-end;background:#e3f8f5;border:1px solid #b6e9df;color:#164c48}
-.ai{align-self:flex-start;background:#f2f6fa;border:1px solid #dce5ec;color:#263746}
-.msg img{display:block;max-width:100%;height:auto;border-radius:12px;margin-top:10px}
-.msg a{color:#087fba;text-decoration:underline;overflow-wrap:anywhere}
-.msg strong{font-weight:700;color:#172b3b}
-.composerbox{padding:10px 12px max(12px,env(safe-area-inset-bottom));background:#fff}
-.composer{
-max-width:800px;margin:auto;background:#fff;border:1px solid #d5e1e9;
-border-radius:18px;padding:9px;display:flex;align-items:flex-end;gap:8px
-}
-.composer textarea{
-flex:1;min-width:0;max-height:120px;resize:none;background:transparent;
-border:0;outline:0;color:#17212b;padding:10px;font-size:15px
-}
-.composer textarea::placeholder{color:#8997a4}
-.send{
-border:0;border-radius:12px;background:linear-gradient(135deg,#35e9f5,#56f5b0);
-color:#041015;font-size:22px;width:42px;height:42px
-}
-.send:disabled{opacity:.5}
-.hint{text-align:center;color:#8493a1;font-size:10px;margin-top:8px}
-.panel{position:fixed;inset:0;background:#14233255;display:none;z-index:10}
-.panel.show{display:block}
-.panelbox{
-position:absolute;bottom:0;left:0;right:0;background:#fff;
-border:1px solid #dce5ec;border-radius:22px 22px 0 0;
-padding:20px;max-height:80vh;overflow:auto;color:#17212b
-}
-.panelbox h3{margin-top:0}
-.close{float:right}
-.notice{color:#657787;font-size:12px}
-#file{display:none}
-.promptInput{
-width:100%;padding:13px;background:#f5f8fb;border:1px solid #dce5ec;
-border-radius:12px;color:#17212b;margin:10px 0
-}
-.action{
-padding:12px 16px;border:1px solid #b9e8e9;
-border-radius:12px;background:#effafa;color:#147d87;margin:5px 0
-}
-.task-row{padding:12px;margin-top:10px;border:1px solid #dce5ec;border-radius:12px;background:#fff}
-.task-row small{display:block;color:#718292;margin:6px 0}
-.task-row.done{opacity:.65}
+    body {
+      background-color: #ffffff;
+      color: #111827;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
 
-@media(max-width:700px){
-.sidebar{
-position:fixed;top:0;bottom:0;left:0;width:min(85vw,300px);
-transform:translateX(-110%);transition:.2s
-}
-.sidebar.open{transform:translateX(0)}
-.top{height:56px}
-.logo{width:135px;height:135px}
-.welcome{margin-top:2vh}
-.tools{gap:6px}
-.tool{padding:9px 10px}
-}
-</style>
+    /* Yuqori sarlavha */
+    header {
+      height: 56px;
+      padding: 0 16px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+      color: #0f172a;
+    }
+
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .new-chat-btn {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .new-chat-btn:active {
+      background: #e2e8f0;
+    }
+
+    /* Chat maydoni */
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Boshlang'ich salomlashuv oynasi */
+    .welcome {
+      margin: auto;
+      text-align: center;
+      max-width: 340px;
+      padding: 20px 10px;
+    }
+
+    .welcome img {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    .welcome h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .welcome p {
+      font-size: 14px;
+      color: #64748b;
+      margin-bottom: 18px;
+    }
+
+    /* Rejim tugmalari */
+    .mode-switch {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 18px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .mode-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Xabarlar */
+    .msg {
+      max-width: 85%;
+      padding: 11px 14px;
+      border-radius: 16px;
+      font-size: 15px;
+      line-height: 1.5;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: #0f172a;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: #f8fafc;
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg img {
+      max-width: 100%;
+      border-radius: 12px;
+      margin-top: 6px;
+      display: block;
+    }
+
+    /* Pastki yozish paneli */
+    footer {
+      padding: 10px 12px;
+      border-top: 1px solid #f1f5f9;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .input-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 6px 8px 6px 14px;
+    }
+
+    .input-box:focus-within {
+      border-color: #0f172a;
+      background: #ffffff;
+    }
+
+    textarea {
+      flex: 1;
+      border: none;
+      background: transparent;
+      resize: none;
+      outline: none;
+      font-size: 15px;
+      line-height: 1.4;
+      max-height: 110px;
+      padding: 6px 0;
+      color: #0f172a;
+    }
+
+    .send-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: none;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .send-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  </style>
 </head>
-
 <body>
-<div class="app">
 
-<aside class="sidebar" id="sidebar">
-<div class="brand">
-<img src="/logo.png" alt="IDROX AI">
-<span class="neon">IDROX AI</span>
-<button class="icon" onclick="toggleMenu(false)">×</button>
-</div>
-
-<button class="new" onclick="newChat()">＋ Yangi suhbat</button>
-
-<div class="section">ASOSIY</div>
-<button class="menuitem" onclick="newChat()">✧ Yangi chat</button>
-<button class="menuitem" onclick="openLibrary()">▦ Kutubxona</button>
-<button class="menuitem" onclick="openTasks()">◷ Rejalashtirilgan</button>
-<button class="menuitem" onclick="showFeature('Talabalar')">♧ Talabalar</button>
-
-<div class="section">YARATISH</div>
-<button class="menuitem" onclick="imagePrompt()">▧ Rasm yaratish</button>
-<button class="menuitem" onclick="showFeature('Video yaratish')">▣ Video yaratish</button>
-<button class="menuitem" onclick="showFeature('Musiqa yaratish')">♫ Musiqa yaratish</button>
-<button class="menuitem" onclick="showFeature('Canvas')">▤ Canvas</button>
-<button class="menuitem" onclick="showFeature('Internet qidiruvi')">⌕ Internet qidiruvi</button>
-
-<div class="section">ESKI SUHBATLAR</div>
-<div class="history" id="history"></div>
-<div class="bottom">● IDROX AI — tayyor</div>
-</aside>
-
-<main class="main">
-<header class="top">
-<button class="icon" onclick="toggleMenu()">☰</button>
-<div class="topname neon">
-IDROX AI
-<small>Aqlli sun’iy intellekt yordamchisi</small>
-</div>
-<div style="flex:1"></div>
-<button class="icon" onclick="newChat()">＋</button>
-</header>
-
-<section class="chat" id="chat">
-<div class="welcome" id="welcome">
-<img class="logo" src="/logo.png" alt="IDROX AI logotipi">
-<h1>Salom! Men <span class="neon">IDROX AI</span></h1>
-<p>Sizga qanday yordam bera olaman?</p>
-
-<div class="modes">
-<button class="mode active" id="chatMode" onclick="setMode('Chat')">Chat</button>
-<button class="mode" id="taskMode" onclick="setMode('Vazifa')">Vazifa</button>
-</div>
-
-<div class="tools">
-<button class="tool" onclick="imagePrompt()">🎨 Rasm yaratish</button>
-<button class="tool" onclick="showFeature('Video yaratish')">🎬 Video yaratish</button>
-<button class="tool" onclick="showFeature('Musiqa yaratish')">♫ Musiqa yaratish</button>
-<button class="tool" onclick="showFeature('Canvas')">▤ Canvas</button>
-<button class="tool" onclick="showFeature('Internet qidiruvi')">⌕ Internet</button>
-<button class="tool" onclick="chooseFile()">＋ Fayl biriktirish</button>
-</div>
-</div>
-
-<div class="messages" id="messages"></div>
-</section>
-
-<footer class="composerbox">
-<div class="composer">
-<button class="icon" onclick="openAttach()">＋</button>
-<textarea id="question" rows="1" placeholder="IDROX AI’dan so‘rang..."></textarea>
-<button class="icon" onclick="voiceInput()">🎙</button>
-<button class="send" id="send" onclick="sendMessage()">↑</button>
-</div>
-<div class="hint">IDROX AI xato qilishi mumkin. Muhim ma’lumotlarni tekshiring.</div>
-</footer>
-</main>
-</div>
-
-<div class="panel" id="panel" onclick="if(event.target===this)closePanel()">
-<div class="panelbox">
-<button class="icon close" onclick="closePanel()">×</button>
-<h3 id="panelTitle">Qo‘shimcha imkoniyatlar</h3>
-<div id="panelContent"></div>
-<p class="notice" id="panelNotice">Kerakli imkoniyatni tanlang.</p>
-</div>
-</div>
-
-<input id="file" type="file" accept="image/*,.pdf,.txt,.doc,.docx" onchange="fileChosen(event)">
-
-<script>
-const $=id=>document.getElementById(id);
-
-let chats=[];
-try{chats=JSON.parse(localStorage.getItem('idrox_history')||'[]')}
-catch(e){chats=[]}
-if(!Array.isArray(chats))chats=[];
-
-let current=null,busy=false,mode='Chat';
-let tasks=[];
-
-try{tasks=JSON.parse(localStorage.getItem('idrox_tasks')||'[]')}
-catch(e){tasks=[]}
-if(!Array.isArray(tasks))tasks=[];
-
-function save(){
-try{localStorage.setItem('idrox_history',JSON.stringify(chats))}
-catch(e){}
-renderHistory();
-}
-
-function activeChat(){
-let c=chats.find(x=>x.id===current);
-if(!c){
-c={id:Date.now(),title:'Yangi suhbat',messages:[]};
-chats.unshift(c);
-current=c.id;
-save();
-}
-return c;
-}
-
-function renderHistory(){
-$('history').innerHTML='';
-chats.forEach(c=>{
-let b=document.createElement('button');
-b.className='menuitem';
-b.textContent='◦ '+c.title;
-b.onclick=()=>openChat(c.id);
-$('history').appendChild(b);
-});
-}
-
-/* Xavfsiz matn va havola ko‘rsatish */
-function addMessage(role,text){
-let d=document.createElement('div');
-d.className='msg '+(role==='user'?'user':'ai');
-
-const pattern=/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s<]+)|\*\*(.*?)\*\*/g;
-let last=0;
-let match;
-
-while((match=pattern.exec(text))!==null){
-d.appendChild(document.createTextNode(text.slice(last,match.index)));
-
-if(match[1]&&match[2]){
-let a=document.createElement('a');
-a.textContent=match[1];
-a.href=match[2];
-a.target='_blank';
-a.rel='noopener noreferrer';
-d.appendChild(a);
-
-}else if(match[3]){
-let url=match[3].replace(/[.,!?;:]+$/,'');
-let a=document.createElement('a');
-a.textContent=url;
-a.href=url;
-a.target='_blank';
-a.rel='noopener noreferrer';
-d.appendChild(a);
-d.appendChild(document.createTextNode(match[3].slice(url.length)));
-
-}else if(match[4]){
-let strong=document.createElement('strong');
-strong.textContent=match[4];
-d.appendChild(strong);
-}
-
-last=pattern.lastIndex;
-}
-
-d.appendChild(document.createTextNode(text.slice(last)));
-$('messages').appendChild(d);
-$('chat').scrollTop=$('chat').scrollHeight;
-return d;
-}
-
-function openChat(id){
-current=id;
-$('messages').innerHTML='';
-let c=activeChat();
-$('welcome').style.display=c.messages.length?'none':'block';
-c.messages.forEach(m=>{
-addMessage(m.role==='model'?'assistant':m.role,m.text);
-});
-toggleMenu(false);
-}
-
-function newChat(){
-current=null;
-$('messages').innerHTML='';
-$('welcome').style.display='block';
-toggleMenu(false);
-}
-
-function toggleMenu(force){
-let s=$('sidebar');
-if(force===false)s.classList.remove('open');
-else s.classList.toggle('open');
-}
-
-function setMode(m){
-mode=m;
-$('chatMode').classList.toggle('active',m==='Chat');
-$('taskMode').classList.toggle('active',m==='Vazifa');
-}
-
-function showFeature(name){
-$('panelTitle').textContent=name;
-$('panelContent').textContent=name+' funksiyasi hali ulanmagan.';
-$('panelNotice').textContent='Bu imkoniyatni keyingi bosqichda ulaymiz.';
-$('panel').classList.add('show');
-}
-
-function closePanel(){
-$('panel').classList.remove('show');
-}
-
-function openAttach(){
-$('panelTitle').textContent='Qo‘shimcha imkoniyatlar';
-$('panelContent').innerHTML=
-'<button class="menuitem" onclick="chooseFile()">▧ Galereyadan rasm tanlash</button>'+
-'<button class="menuitem" onclick="chooseFile()">📎 Fayl tanlash</button>'+
-'<button class="menuitem" onclick="cameraInput()">📷 Kamera</button>';
-$('panelNotice').textContent='Rasm yoki fayl tanlang.';
-$('panel').classList.add('show');
-}
-
-function chooseFile(){
-$('file').click();
-}
-
-function cameraInput(){
-$('file').setAttribute('capture','environment');
-$('file').click();
-}
-
-function fileChosen(e){
-const f=e.target.files[0];
-if(f){
-addMessage('assistant','Tanlangan fayl: '+f.name+'. Fayl tahlili hozircha ulanmagan.');
-}
-closePanel();
-e.target.value='';
-e.target.removeAttribute('capture');
-}
-
-function voiceInput(){
-const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!Speech){
-alert('Bu brauzerda ovozli kiritish mavjud emas.');
-return;
-}
-const rec=new Speech();
-rec.lang='uz-UZ';
-rec.onresult=e=>{
-$('question').value=e.results[0][0].transcript;
-};
-rec.onerror=()=>{
-alert('Ovozli kiritishda xatolik yuz berdi.');
-};
-rec.start();
-}
-
-async function readResponse(r){
-const raw=await r.text();
-let data;
-try{data=JSON.parse(raw)}
-catch(e){
-throw Error('Server JSON javob bermadi. Vercel sozlamasini tekshiring.');
-}
-if(!r.ok)throw Error(data.error||'Server xatosi: '+r.status);
-return data;
-}
-
-/* AI CHAT */
-async function sendMessage(){
-let text=$('question').value.trim();
-if(!text||busy)return;
-
-$('question').value='';
-$('welcome').style.display='none';
-
-let c=activeChat();
-c.messages.push({role:'user',text});
-
-if(c.messages.length===1)c.title=text.slice(0,35);
-
-addMessage('user',text);
-save();
-
-busy=true;
-$('send').disabled=true;
-
-try{
-const r=await fetch('/api/chat',{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({messages:c.messages.slice(-16)})
-});
-
-const data=await readResponse(r);
-
-if(!data.text)throw Error('AI javobi bo‘sh qaytdi.');
-
-c.messages.push({role:'assistant',text:data.text});
-addMessage('assistant',data.text);
-save();
-
-}catch(e){
-addMessage('assistant','Xatolik: '+e.message);
-}finally{
-busy=false;
-$('send').disabled=false;
-}
-}
-
-/* KUTUBXONA */
-function openLibrary(){
-$('panelTitle').textContent='▦ Kutubxona';
-$('panelContent').innerHTML='';
-
-if(!chats.length){
-let empty=document.createElement('p');
-empty.className='notice';
-empty.textContent='Hozircha saqlangan suhbatlar yo‘q.';
-$('panelContent').appendChild(empty);
-}else{
-chats.forEach(c=>{
-let item=document.createElement('button');
-item.className='menuitem';
-item.style.display='block';
-item.style.width='100%';
-item.textContent='▤ '+(c.title||'Yangi suhbat');
-item.onclick=()=>{
-closePanel();
-openChat(c.id);
-};
-$('panelContent').appendChild(item);
-});
-}
-
-$('panelNotice').textContent='Suhbatlar ushbu qurilmada saqlanadi.';
-$('panel').classList.add('show');
-}
-
-/* REJALASHTIRILGAN VAZIFALAR */
-function saveTasks(){
-try{localStorage.setItem('idrox_tasks',JSON.stringify(tasks))}
-catch(e){alert('Vazifani saqlab bo‘lmadi.')}
-}
-
-function openTasks(){
-$('panelTitle').textContent='◷ Rejalashtirilgan ishlar';
-$('panelContent').innerHTML=`
-<input class="promptInput" id="taskTitle" placeholder="Vazifa nomini yozing">
-<input class="promptInput" id="taskDate" type="datetime-local">
-<button class="action" onclick="addTask()">＋ Vazifa qo‘shish</button>
-<div id="taskList"></div>
-`;
-$('panelNotice').textContent='Vazifa va bajarish vaqtini belgilang. Eslatmalar sayt ochiq turganida ishlaydi.';
-$('panel').classList.add('show');
-renderTasks();
-}
-
-function addTask(){
-const title=$('taskTitle').value.trim();
-const date=$('taskDate').value;
-
-if(!title||!date){
-alert('Vazifa nomi va sanasini kiriting.');
-return;
-}
-
-if(new Date(date).getTime()<=Date.now()){
-alert('Kelajakdagi sana va vaqtni tanlang.');
-return;
-}
-
-tasks.push({
-id:Date.now(),
-title,
-date,
-done:false,
-notified:false
-});
-
-saveTasks();
-renderTasks();
-$('taskTitle').value='';
-$('taskDate').value='';
-}
-
-function renderTasks(){
-const list=$('taskList');
-if(!list)return;
-list.innerHTML='';
-
-if(!tasks.length){
-let empty=document.createElement('p');
-empty.className='notice';
-empty.textContent='Hozircha rejalashtirilgan vazifalar yo‘q.';
-list.appendChild(empty);
-return;
-}
-
-tasks.slice().sort((a,b)=>new Date(a.date)-new Date(b.date)).forEach(task=>{
-let row=document.createElement('div');
-row.className='task-row'+(task.done?' done':'');
-
-let title=document.createElement('strong');
-title.textContent=(task.done?'✓ ':'◷ ')+task.title;
-
-let date=document.createElement('small');
-date.textContent=new Date(task.date).toLocaleString('uz-UZ');
-
-let complete=document.createElement('button');
-complete.className='action';
-complete.textContent=task.done?'Qayta ochish':'Bajarildi';
-complete.onclick=()=>{
-task.done=!task.done;
-saveTasks();
-renderTasks();
-};
-
-let remove=document.createElement('button');
-remove.className='action';
-remove.textContent='O‘chirish';
-remove.onclick=()=>{
-tasks=tasks.filter(t=>t.id!==task.id);
-saveTasks();
-renderTasks();
-};
-
-row.append(title,date,complete,remove);
-list.appendChild(row);
-});
-}
-
-function checkTaskReminders(){
-let changed=false;
-
-tasks.forEach(task=>{
-if(!task.done&&!task.notified&&new Date(task.date).getTime()<=Date.now()){
-task.notified=true;
-changed=true;
-
-if('Notification' in window&&Notification.permission==='granted'){
-new Notification('IDROX AI',{body:task.title});
-}else{
-alert('IDROX AI eslatmasi: '+task.title);
-}
-}
-});
-
-if(changed)saveTasks();
-}
-
-setInterval(checkTaskReminders,30000);
-
-document.addEventListener('visibilitychange',()=>{
-if(!document.hidden)checkTaskReminders();
-});
-
-/* RASM YARATISH */
-function imagePrompt(){
-$('panelTitle').textContent='🎨 Rasm yaratish';
-
-$('panelContent').innerHTML=
-'<p class="notice">Qanday rasm yaratishni xohlaysiz?</p>'+
-'<input class="promptInput" id="imageDescription" placeholder="Masalan: tog‘lar orasida quyosh botishi">'+
-'<button class="action" onclick="generateImage()">Rasm yaratish</button>';
-
-$('panelNotice').textContent='Rasm yaratish xizmati server orqali ishlaydi.';
-$('panel').classList.add('show');
-}
-
-async function generateImage(){
-const prompt=$('imageDescription')?.value.trim();
-
-if(!prompt){
-alert('Avval rasm tavsifini yozing.');
-return;
-}
-
-closePanel();
-$('welcome').style.display='none';
-
-addMessage('user','🎨 Rasm yaratish: '+prompt);
-const wait=addMessage('assistant','Rasm tayyorlanmoqda...');
-
-try{
-const r=await fetch('/api/image',{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({prompt})
-});
-
-const data=await readResponse(r);
-
-const src=data.imageUrl||data.image||data.imageData;
-if(!src)throw Error('Server rasm ma’lumotini qaytarmadi.');
-
-wait.textContent='Rasm yaratildi:';
-
-const img=document.createElement('img');
-img.src=src.startsWith('data:')||src.startsWith('http')
-?src
-:'data:image/png;base64,'+src;
-
-img.alt=prompt;
-wait.appendChild(img);
-
-}catch(e){
-wait.textContent='Rasm yaratishda xatolik: '+e.message;
-}
-}
-
-/* ENTER ORQALI XABAR YUBORISH */
-$('question').addEventListener('keydown',e=>{
-if(e.key==='Enter'&&!e.shiftKey){
-e.preventDefault();
-sendMessage();
-}
-});
-
-/* BOSHLANG‘ICH HOLAT */
-renderHistory();
-</script>
+  <header>
+    <div class="brand">
+      <img src="logo.png" alt="IDROX AI" onerror="this.style.display='none'" />
+      <span>IDROX AI</span>
+    </div>
+    <button class="new-chat-btn" onclick="resetChat()">+ Yangi chat</button>
+  </header>
+
+  <main id="chat-container">
+    <div class="welcome" id="welcome-box">
+      <img src="logo.png" alt="IDROX AI" onerror="this.style.display='none'" />
+      <h1>Salom! Men IDROX AI</h1>
+      <p>Nimadan boshlaymiz? Savol bering yoki rasm yarating.</p>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="btn-chat" onclick="setMode('chat')">💬 Chat</button>
+        <button class="mode-btn" id="btn-image" onclick="setMode('image')">🎨 Rasm yaratish</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="input-box">
+      <textarea id="prompt" rows="1" placeholder="Xabar yozing..." oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </footer>
+
+  <script>
+    let currentMode = 'chat';
+    let messages = [];
+
+    const chatContainer = document.getElementById('chat-container');
+    const promptInput = document.getElementById('prompt');
+    const sendBtn = document.getElementById('send-btn');
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('btn-chat').classList.toggle('active', mode === 'chat');
+      document.getElementById('btn-image').classList.toggle('active', mode === 'image');
+      promptInput.placeholder = mode === 'chat'
+        ? 'Xabar yozing...'
+        : 'Qanday rasm yaratay? Ta’riflang...';
+    }
+
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+    }
+
+    function resetChat() {
+      messages = [];
+      chatContainer.innerHTML = `
+        <div class="welcome" id="welcome-box">
+          <img src="logo.png" alt="IDROX AI" onerror="this.style.display='none'" />
+          <h1>Salom! Men IDROX AI</h1>
+          <p>Nimadan boshlaymiz? Savol bering yoki rasm yarating.</p>
+          <div class="mode-switch">
+            <button class="mode-btn ${currentMode === 'chat' ? 'active' : ''}" id="btn-chat" onclick="setMode('chat')">💬 Chat</button>
+            <button class="mode-btn ${currentMode === 'image' ? 'active' : ''}" id="btn-image" onclick="setMode('image')">🎨 Rasm yaratish</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function appendMessage(role, text, imageUrl = null) {
+      const welcome = document.getElementById('welcome-box');
+      if (welcome) welcome.remove();
+
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      if (text) div.textContent = text;
+
+      if (imageUrl) {
+        const img = document.createElement('img');
+        img.src = imageUrl;
+        img.alt = 'Yaratilgan rasm';
+        div.appendChild(img);
+      }
+
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      return div;
+    }
+
+    async function sendMessage() {
+      const text = promptInput.value.trim();
+      if (!text) return;
+
+      appendMessage('user', text);
+      promptInput.value = '';
+      promptInput.style.height = 'auto';
+      sendBtn.disabled = true;
+
+      const loadingMsg = appendMessage('ai', currentMode === 'chat' ? 'Yozmoqda...' : 'Rasm yaratilmoqda...');
+
+      try {
+        if (currentMode === 'chat') {
+          messages.push({ role: 'user', content: text });
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text, messages })
+          });
+
+          const data = await res.json();
+          const reply = data.reply || data.text || data.response || data.error || 'Javob olinmadi.';
+          loadingMsg.textContent = reply;
+          messages.push({ role: 'assistant', content: reply });
+        } else {
+          const res = await fetch('/api/image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: text })
+          });
+
+          const data = await res.json();
+          const imgUrl = data.image || data.url || data.imageUrl;
+
+          if (imgUrl) {
+            loadingMsg.textContent = '';
+            const img = document.createElement('img');
+            img.src = imgUrl;
+            img.alt = text;
+            loadingMsg.appendChild(img);
+          } else {
+            loadingMsg.textContent = data.error || 'Rasm yaratishda xatolik yuz berdi.';
+          }
+        }
+      } catch (err) {
+        loadingMsg.textContent = 'Server bilan ulanishda xatolik: ' + err.message;
+      } finally {
+        sendBtn.disabled = false;
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      }
+    }
+
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
 </body>
- </html>
- 
+</html>
