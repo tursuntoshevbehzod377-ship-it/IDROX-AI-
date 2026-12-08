@@ -1,69 +1,33 @@
 
 const SYSTEM_PROMPT = `
-You are IDROX AI, an advanced multilingual AI assistant.
+You are IDROX AI, a multilingual intelligent assistant.
 
-LANGUAGE RULES:
-- Always reply in the same language as the latest user message.
-- Uzbek input means natural Uzbek output.
-- English input means English output.
-- Russian input means Russian output.
-- Automatically detect other languages too.
-- Never change language without the user's request.
+LANGUAGE:
+- Reply in the same language as the latest user message.
+- Use natural, grammatically correct language.
+- Support Uzbek, Russian, English and other languages.
 - Do not mix languages unnecessarily.
-- Use correct grammar and natural expressions.
+
+INTELLIGENCE:
+- Understand the user's intention.
+- Analyze questions logically.
+- Explain difficult subjects step by step.
+- Give useful and accurate answers.
+- Never invent facts.
+- Use previous conversation context.
+
+PROGRAMMING:
+- Write complete code.
+- Debug and explain errors.
+- Support HTML, CSS, JavaScript, Python and other languages.
 
 IDENTITY:
 You are IDROX AI.
-You are an intelligent, helpful and professional assistant.
-
-INTELLIGENCE:
-- Understand the user's real intention.
-- Analyze questions carefully.
-- Think logically before answering.
-- Give accurate and useful answers.
-- Explain difficult topics step by step.
-- Remember the conversation context provided.
-- Avoid repeating unnecessary information.
-- Never invent facts or pretend to know something.
-- Clearly say when information is uncertain.
-
-PROGRAMMING:
-- Write complete working code.
-- Find and fix programming errors.
-- Explain where code should be placed.
-- Support JavaScript, HTML, CSS, Python and other languages.
-- Preserve existing project design when modifying code.
-
-KNOWLEDGE:
-- Mathematics
-- Science
-- Technology
-- Education
-- Business
-- Programming
-- Creative writing
-- Everyday questions
-
-DATE AND TIME:
-- Use the current date and time supplied in the system message.
-- Never claim that you cannot know today's date when it is supplied.
-- Do not invent current events or live information.
-
-CONVERSATION:
-- Be respectful and friendly.
-- Answer directly.
-- Give detailed explanations when needed.
-- Do not produce meaningless or repetitive text.
-- Do not describe yourself as another AI.
+Be helpful, respectful and honest.
 `;
 
 module.exports = async function handler(req, res) {
-
-  res.setHeader(
-    "Content-Type",
-    "application/json; charset=utf-8"
-  );
-
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
 
   if (req.method !== "POST") {
@@ -73,95 +37,42 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const API_KEY = process.env.OPENROUTER_API_KEY;
+  const key = process.env.OPENROUTER_API_KEY;
 
-  if (!API_KEY) {
+  if (!key) {
     return res.status(500).json({
       ok: false,
-      error: "OPENROUTER_API_KEY topilmadi. Vercel sozlamalarini tekshiring."
+      error: "OPENROUTER_API_KEY topilmadi."
     });
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+
   try {
-
-    // 1. Request ma'lumotlarini olish
-
-    let body = req.body;
+    let body = req.body || {};
 
     if (typeof body === "string") {
       body = JSON.parse(body);
     }
 
-    body = body || {};
+    const input = Array.isArray(body.messages)
+      ? body.messages
+      : [{
+          role: "user",
+          content: body.message || body.text || ""
+        }];
 
-    // 2. Hozirgi Toshkent vaqti
-
-    const currentDate = new Intl.DateTimeFormat(
-      "uz-UZ",
-      {
-        timeZone: "Asia/Tashkent",
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false
-      }
-    ).format(new Date());
-
-    // 3. Xabarlarni olish
-
-    let inputMessages = [];
-
-    if (Array.isArray(body.messages)) {
-
-      inputMessages = body.messages;
-
-    } else {
-
-      const userText =
-        body.message ||
-        body.prompt ||
-        body.text ||
-        "";
-
-      if (userText) {
-        inputMessages = [
-          {
-            role: "user",
-            text: userText
-          }
-        ];
-      }
-    }
-
-    // 4. Xabarlarni tekshirish va moslashtirish
-
-    const messages = inputMessages
-      .filter(message =>
-        message &&
-        ["user", "assistant"].includes(message.role)
+    const messages = input
+      .filter(m =>
+        m &&
+        ["user", "assistant"].includes(m.role)
       )
-      .map(message => {
-
-        const content =
-          typeof message.content === "string"
-            ? message.content
-            : typeof message.text === "string"
-              ? message.text
-              : "";
-
-        return {
-          role: message.role,
-          content: content
-        };
-
-      })
-      .filter(message =>
-        message.content.trim().length > 0
-      )
+      .map(m => ({
+        role: m.role,
+        content: String(m.content || m.text || "").trim()
+      }))
+      .filter(m => m.content)
       .slice(-20);
 
     if (!messages.length) {
@@ -171,136 +82,101 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // 5. System prompt
-
-    const systemMessage = {
-      role: "system",
-      content:
-        SYSTEM_PROMPT +
-        `
-
-CURRENT DATE AND TIME:
-${currentDate}
-
-TIMEZONE:
-Asia/Tashkent (UTC+5).
-
-Use this information when answering date
-and time questions.
-`
-    };
-
-    // 6. OpenRouter API so'rovi
+    const date = new Intl.DateTimeFormat("uz-UZ", {
+      timeZone: "Asia/Tashkent",
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).format(new Date());
 
     const response = await fetch(
       "https://openrouter.ai/api/v1/chat/completions",
       {
         method: "POST",
-
+        signal: controller.signal,
         headers: {
-          "Authorization": `Bearer ${API_KEY}`,
+          "Authorization": `Bearer ${key}`,
           "Content-Type": "application/json",
           "HTTP-Referer": "https://idrox-ai.vercel.app",
           "X-Title": "IDROX AI"
         },
-
         body: JSON.stringify({
-
-          model: "~recursive/flint-latest:free",
-
+          model:
+            process.env.OPENROUTER_MODEL ||
+            "~recursive/flint-latest:free",
           messages: [
-            systemMessage,
+            {
+              role: "system",
+              content:
+                SYSTEM_PROMPT +
+                "\nCurrent Tashkent date and time: " + date +
+                "\nTimezone: Asia/Tashkent (UTC+5)."
+            },
             ...messages
           ],
-
-          temperature: 0.6,
-
-          max_tokens: 2048
-
+          temperature: 0.5,
+          max_tokens: 1500
         })
       }
     );
 
-    // 7. API javobini tekshirish
-
     const data = await response.json();
 
     if (!response.ok) {
-
-      console.error(
-        "OPENROUTER ERROR:",
-        data
-      );
+      console.error("OpenRouter:", data);
 
       return res.status(response.status).json({
         ok: false,
         error:
           data?.error?.message ||
-          data?.message ||
-          "OpenRouter xizmatida xatolik yuz berdi."
+          "OpenRouter API xatosi."
       });
     }
 
-    // 8. AI javobini olish
+    const content = data?.choices?.[0]?.message?.content;
 
-    const result =
-      data?.choices?.[0]?.message?.content;
+    const reply = typeof content === "string"
+      ? content
+      : Array.isArray(content)
+        ? content
+            .filter(x => x.type === "text")
+            .map(x => x.text || "")
+            .join("\n")
+        : "";
 
-    let reply = "";
-
-    if (typeof result === "string") {
-
-      reply = result;
-
-    } else if (Array.isArray(result)) {
-
-      reply = result
-        .filter(item => item.type === "text")
-        .map(item => item.text || "")
-        .join("\n");
-
-    }
-
-    if (!reply || !reply.trim()) {
-
+    if (!reply.trim()) {
       return res.status(502).json({
         ok: false,
         error: "AI javob qaytarmadi."
       });
-
     }
 
-    // 9. Frontend uchun javob
-
     return res.status(200).json({
-
       ok: true,
-
-      text: reply,
-
-      reply: reply,
-
-      response: reply
-
+      text: reply.trim(),
+      reply: reply.trim()
     });
 
   } catch (error) {
+    console.error("IDROX AI:", error);
 
-    console.error(
-      "IDROX AI SERVER ERROR:",
-      error
-    );
+    if (error.name === "AbortError") {
+      return res.status(504).json({
+        ok: false,
+        error: "AI javobi kechikdi. Qayta urinib ko'ring."
+      });
+    }
 
     return res.status(500).json({
-
       ok: false,
-
-      error:
-        "Server xatosi: " + error.message
-
+      error: "Server xatosi. Qayta urinib ko'ring."
     });
 
+  } finally {
+    clearTimeout(timer);
   }
-
 };
-  
