@@ -1,287 +1,229 @@
-// api/chat.js - IDROX AI (Bitta oynada barcha savollar: Oddiy + Qidiruv + Kontekst)
-
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Faqat POST ishlaydi' });
-  }
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') {
+  if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
 
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Faqat POST ishlaydi" });
+  }
+
   try {
-    const { messages } = req.body || {};
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({ error: 'messages topilmadi' });
+    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+    const messages = Array.isArray(body.messages) ? body.messages : [];
+
+    if (messages.length === 0) {
+      return res.status(400).json({ error: "Xabar bo'sh" });
     }
 
-    const openRouterKey = (process.env.OPENROUTER_API_KEY || '').trim();
-    const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
-    const tavilyKey = (process.env.TAVILY_API_KEY || '').trim();
+    const openRouterKey = (process.env.OPENROUTER_API_KEY || "").trim();
+    const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
+    const tavilyKey = (process.env.TAVILY_API_KEY || "").trim();
 
     if (!openRouterKey && !geminiKey) {
-      return res.status(500).json({
-        error: 'Vercel da OPENROUTER_API_KEY yoki GEMINI_API_KEY qo‘yilmagan'
-      });
+      return res.status(500).json({ error: "API kalit topilmadi" });
     }
 
-    function matnniOl(m) {
-      if (!m) return '';
-      if (typeof m.content === 'string') return m.content;
-      if (typeof m.text === 'string') return m.text;
-      if (Array.isArray(m.content)) {
-        return m.content
-          .map((p) => {
-            if (typeof p === 'string') return p;
-            if (p && typeof p.text === 'string') return p.text;
-            if (p && typeof p.content === 'string') return p.content;
-            return '';
-          })
-          .join(' ');
-      }
-      return '';
-    }
-
-    // Oxirgi 10 ta xabarni tozalab olamiz (bitta oynada uzoqroq suhbat xotirasi)
     const cleanMessages = [];
-    for (const m of messages.slice(-10)) {
-      const text = matnniOl(m).trim();
-      if (!text) continue;
-      if (m.role === 'system') continue;
-      const role = m.role === 'assistant' ? 'assistant' : 'user';
-      const last = cleanMessages[cleanMessages.length - 1];
-      if (last && last.role === role) {
-        last.content += '\n' + text;
+    for (const m of messages.slice(-8)) {
+      let text = "";
+      if (typeof m?.content === "string") {
+        text = m.content;
+      } else if (typeof m?.text === "string") {
+        text = m.text;
+      } else if (Array.isArray(m?.content)) {
+        text = m.content.map((p) => (typeof p === "string" ? p : p?.text || "")).join(" ");
+      }
+      text = text.trim();
+      if (!text || m?.role === "system") continue;
+
+      const role = m.role === "assistant" ? "assistant" : "user";
+      const prev = cleanMessages[cleanMessages.length - 1];
+      if (prev && prev.role === role) {
+        prev.content += "\n" + text;
       } else {
         cleanMessages.push({ role, content: text });
       }
     }
 
     if (cleanMessages.length === 0) {
-      return res.status(400).json({ error: 'Bo‘sh xabar' });
+      return res.status(400).json({ error: "Matn topilmadi" });
     }
-    if (cleanMessages[0].role !== 'user') {
+    if (cleanMessages[0].role !== "user") {
       cleanMessages.shift();
     }
 
-    // Toshkent vaqti bilan aniq sanalar
-    const hozir = new Date();
-    const kechaVaqt = new Date(hozir.getTime() - 24 * 60 * 60 * 1000);
-    const ertagaVaqt = new Date(hozir.getTime() + 24 * 60 * 60 * 1000);
-
-    const bugungiSana = hozir.toLocaleDateString('uz-UZ', {
-      timeZone: 'Asia/Tashkent',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      weekday: 'long'
+    const now = new Date();
+    const todayUz = now.toLocaleDateString("uz-UZ", {
+      timeZone: "Asia/Tashkent",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      weekday: "long"
     });
 
-    const kechagiSana = kechaVaqt.toLocaleDateString('uz-UZ', {
-      timeZone: 'Asia/Tashkent',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
+    const lastQuestion = cleanMessages[cleanMessages.length - 1]?.content || "";
+    let searchText = "";
 
-    const ertangiSana = ertagaVaqt.toLocaleDateString('uz-UZ', {
-      timeZone: 'Asia/Tashkent',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-
-    const hozirgiYil = hozir.toLocaleDateString('en-US', {
-      timeZone: 'Asia/Tashkent',
-      year: 'numeric'
-    });
-
-    const oxirgiSavol = cleanMessages[cleanMessages.length - 1]?.content || '';
-    const oldingiUserSavollar = cleanMessages
-      .slice(0, -1)
-      .filter((m) => m.role === 'user')
-      .slice(-2)
-      .map((m) => m.content)
-      .join(' ')
-      .slice(0, 120);
-
-    // Yangi ma'lumot / internet qidiruvi kerakligini aniqlash
-    let qidiruvBloki = '';
-    const qidiruvKerakmi =
-      /(internet|qidir|yangilik|bugun|kecha|ertaga|hozir|yaqinda|konsert|premyera|valyuta|dollar|kurs|narx|ob-havo|ob havo|natija|hisob|o‘yin|oyin|manba)/i.test(
-        oxirgiSavol
-      );
-
-    async function tavilyQidir(sorov) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
+    const needSearch = /(yangilik|bugun|kecha|ertaga|hozir|kurs|dollar|ob-havo|ob havo|narx)/i.test(lastQuestion);
+    if (tavilyKey && needSearch) {
+      const tCtrl = new AbortController();
+      const tTimer = setTimeout(() => tCtrl.abort(), 4000);
       try {
-        const resT = await fetch('https://api.tavily.com/search', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
+        const tRes = await fetch("https://api.tavily.com/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: tCtrl.signal,
           body: JSON.stringify({
             api_key: tavilyKey,
-            query: sorov.slice(0, 220),
-            max_results: 4,
+            query: lastQuestion.slice(0, 200),
+            max_results: 3,
             include_answer: true
           })
         });
-        clearTimeout(timer);
-        if (!resT.ok) return [];
-        const dataT = await resT.json().catch(() => ({}));
-        const natijalar = [];
-        if (typeof dataT?.answer === 'string' && dataT.answer.trim()) {
-          natijalar.push(`Xulosa: ${dataT.answer.trim()}`);
-        }
-        const list = Array.isArray(dataT?.results) ? dataT.results : [];
-        for (const r of list.slice(0, 3)) {
-          const title = (r?.title || '').trim();
-          const content = (r?.content || '').trim().slice(0, 240);
-          if (title || content) {
-            natijalar.push(`- ${title}: ${content}`);
+        clearTimeout(tTimer);
+        if (tRes.ok) {
+          const tJson = await tRes.json().catch(() => null);
+          const list = [];
+          if (tJson?.answer) list.push("Xulosa: " + String(tJson.answer).trim());
+          if (Array.isArray(tJson?.results)) {
+            for (const item of tJson.results.slice(0, 3)) {
+              if (item?.title || item?.content) {
+                list.push("- " + (item.title || "") + ": " + String(item.content || "").slice(0, 220));
+              }
+            }
+          }
+          if (list.length > 0) {
+            searchText = "\n\nInternet natijalari:\n" + list.join("\n");
           }
         }
-        return natijalar;
       } catch {
-        clearTimeout(timer);
-        return [];
+        clearTimeout(tTimer);
       }
     }
 
-    if (tavilyKey && qidiruvKerakmi) {
-      let boyitilgan = oxirgiSavol
-        .replace(/\bkecha\b/gi, kechagiSana)
-        .replace(/\bbugun\b/gi, bugungiSana)
-        .replace(/\bertaga\b/gi, ertangiSana);
+    const systemPrompt =
+      "Sen IDROX AI san. O'zbek tilida aniq, tushunarli va to'liq javob ber. " +
+      "Bugungi sana (Toshkent): " +
+      todayUz +
+      ". " +
+      "Matnda ** yulduzchalarini ishlatma. " +
+      "Qisqa yoki yarim yozilgan savollarni oldingi suhbatga bog'lab tushun va javob ber." +
+      searchText;
 
-      if (oldingiUserSavollar && oxirgiSavol.length < 45) {
-        boyitilgan = `${oldingiUserSavollar} ${boyitilgan}`.trim();
-      }
-
-      let topilganlar = await tavilyQidir(boyitilgan);
-      if (topilganlar.length === 0) {
-        const zaxiraSorov = `${oldingiUserSavollar || oxirgiSavol} ${hozirgiYil}`.trim();
-        topilganlar = await tavilyQidir(zaxiraSorov);
-      }
-
-      if (topilganlar.length > 0) {
-        qidiruvBloki = `\n\nInternetdan olingan ma'lumotlar:\n${topilganlar.join('\n')}`;
-      }
-    }
-
-    const systemPrompt = [
-      'Sen IDROX AI san — aqlli, fahmli va universal yordamchi.',
-      `Bugungi sana (Toshkent vaqti bilan): ${bugungiSana}. Kechagi sana: ${kechagiSana}.`,
-      "Foydalanuvchining har qanday savoliga (ilm-fan, tarix, texnologiya, kundalik hayot, tarjima, matn yozish yoki yangiliklar) o'zbek tilida aniq, mantiqli va to'liq javob ber.",
-      "Agar foydalanuvchi gapni yarim qoldirgan yoki 1-3 ta so'z bilan qisqa yozgan bo'lsa, oldingi suhbat mavzusiga bog'lab ma'nosini tushun va to'liq javob ber; oldingi mavzu bo'lmasa, eng ehtimoliy ma'nosiga javob berib, oxirida qisqa aniqlashtir.",
-      "Hech qachon 'real vaqt ma'lumotlariga ega emasman' yoki 'kuzatib bora olmayman' deb yozma. Agar ma'lum bir sanada aniq fakt topilmasa, buni qisqa aytib, shu mavzu bo'yicha eng so'nggi ma'lumotlarni keltir.",
-      'Javobda ** kabi yulduzchalar ishlatma.',
-      qidiruvBloki
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    function matnniTozala(matn) {
-      return String(matn || '')
-        .replace(/\*\*/g, '')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
-    }
-
-    function javobQaytar(reply) {
-      const toza = matnniTozala(reply);
-      if (!toza) return false;
+    function sendReply(rawText) {
+      const cleaned = String(rawText || "").replace(/\*\*/g, "").trim();
+      if (!cleaned) return false;
       res.status(200).json({
-        reply: toza,
-        text: toza,
-        answer: toza,
-        content: toza,
-        message: toza,
-        choices: [{ message: { role: 'assistant', content: toza } }]
+        reply: cleaned,
+        text: cleaned,
+        answer: cleaned,
+        content: cleaned,
+        message: cleaned,
+        choices: [{ message: { role: "assistant", content: cleaned } }]
       });
       return true;
     }
 
-    const xatolar = [];
+    const errors = [];
 
-    // 1. OPENROUTER (bepul modellar zanjiri)
     if (openRouterKey) {
-      const orModellar = [
-        'openrouter/free',
-        'meta-llama/llama-3.3-70b-instruct:free',
-        'google/gemma-3-27b-it:free'
+      const orModels = [
+        "openrouter/free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "google/gemma-3-27b-it:free"
       ];
-
-      for (const model of orModellar) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 9500);
+      for (const model of orModels) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 9000);
         try {
-          const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-            method: 'POST',
+          const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
             headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${openRouterKey}`,
-              'HTTP-Referer': 'https://idrox-ai.vercel.app',
-              'X-Title': 'IDROX AI'
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + openRouterKey,
+              "HTTP-Referer": "https://idrox-ai.vercel.app",
+              "X-Title": "IDROX AI"
             },
-            signal: controller.signal,
+            signal: ctrl.signal,
             body: JSON.stringify({
               model,
-              messages: [{ role: 'system', content: systemPrompt }, ...cleanMessages],
+              messages: [{ role: "system", content: systemPrompt }, ...cleanMessages],
               temperature: 0.35,
-              max_tokens: 950
+              max_tokens: 900
             })
           });
           clearTimeout(timer);
-          const data = await response.json().catch(() => ({}));
-          if (response.ok) {
-            if (javobQaytar(data?.choices?.[0]?.message?.content)) return;
-          } else {
-            xatolar.push(`OR (${model}): ${data?.error?.message || response.status}`);
+          const j = await r.json().catch(() => null);
+          if (r.ok && sendReply(j?.choices?.[0]?.message?.content)) {
+            return;
           }
+          errors.push("OR: " + (j?.error?.message || r.status));
         } catch (e) {
           clearTimeout(timer);
-          xatolar.push(`OR (${model}): ${e?.name === 'AbortError' ? 'vaqt tugadi' : e?.message}`);
+          errors.push("OR: " + (e?.name === "AbortError" ? "vaqt tugadi" : e?.message || "xato"));
         }
       }
     }
 
-    // 2. GEMINI (zaxira modellar)
     if (geminiKey) {
-      const geminiContents = cleanMessages.map((m) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
+      const gContents = cleanMessages.map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
         parts: [{ text: m.content }]
       }));
-
-      const geminiModellar = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'];
-
-      for (const model of geminiModellar) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 9000);
+      const gModels = ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
+      for (const model of gModels) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 9000);
         try {
-          const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+          const r = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/" +
+              model +
+              ":generateContent?key=" +
+              geminiKey,
             {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              signal: controller.signal,
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: ctrl.signal,
               body: JSON.stringify({
                 system_instruction: { parts: [{ text: systemPrompt }] },
-                contents: geminiContents,
-                generationConfig: { temperature: 0.35, maxOutputTokens: 950 }
+                contents: gContents,
+                generationConfig: { temperature: 0.35, maxOutputTokens: 900 }
               })
             }
           );
           clearTimeout(timer);
-          const data = await response.json().catch(() => ({}));
-          if (response.ok) {
-            const reply =
-              data?.candidates?.[0]?.content?.parts
+          const j = await r.json().catch(() => null);
+          if (r.ok) {
+            const partsText =
+              j?.candidates?.[0]?.content?.parts
+                ?.map((p) => (typeof p?.text === "string" ? p.text : ""))
+                .join("") || "";
+            if (sendReply(partsText)) {
+              return;
+            }
+          }
+          errors.push("Gemini: " + (j?.error?.message || r.status));
+        } catch (e) {
+          clearTimeout(timer);
+          errors.push("Gemini: " + (e?.name === "AbortError" ? "vaqt tugadi" : e?.message || "xato"));
+        }
+      }
+    }
+
+    return res.status(503).json({
+      error: "Javob olinmadi (" + errors.slice(-2).join(" | ") + ")"
+    });
+  } catch (err) {
+    return res.status(500).json({
+      error: err?.message || "Server xatosi"
+    });
+  }
+}
+data?.candidates?.[0]?.content?.parts
                 ?.map((p) => (typeof p?.text === 'string' ? p.text : ''))
                 .join('') || '';
             if (javobQaytar(reply)) return;
