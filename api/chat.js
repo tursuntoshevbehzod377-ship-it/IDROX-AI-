@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI + Gemini
+// api/chat.js - IDROX AI (tez va aniq sana bilan)
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -14,7 +14,6 @@ export default async function handler(req, res) {
   }
 
   const { messages } = req.body || {};
-
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ error: 'messages topilmadi' });
   }
@@ -37,15 +36,11 @@ export default async function handler(req, res) {
         })
         .join(' ');
     }
-    if (typeof m.content === 'object' && m.content) {
-      if (typeof m.content.text === 'string') return m.content.text;
-      return '';
-    }
     return '';
   }
 
   const contents = [];
-  for (const m of messages.slice(-6)) {
+  for (const m of messages.slice(-4)) {
     const text = matnniOl(m).trim();
     if (!text) continue;
     if (m.role === 'system') continue;
@@ -64,83 +59,63 @@ export default async function handler(req, res) {
   if (contents[0].role !== 'user') contents.shift();
 
   const KEY = process.env.GEMINI_API_KEY;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
 
-  const urinishlar = [
-    { model: 'gemini-3.8-flash', version: 'v1beta' },
-    { model: 'gemini-3.6-flash', version: 'v1beta' },
-    { model: 'gemini-3.5-flash-lite', version: 'v1beta' }
-  ];
-
-  let oxirgiXato = 'Noma’lum xato';
-
-  for (const u of urinishlar) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/${u.version}/models/${u.model}:generateContent?key=${KEY}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            system_instruction: {
-              parts: [
-                {
-                  text: "Sen IDROX AI san. O'zbek tilida, qisqa, aniq va tushunarli javob berasan."
-                }
-              ]
-            },
-            contents: contents,
-            generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 800
-            }
-          })
-        }
-      );
-
-      clearTimeout(timer);
-      const data = await response.json();
-
-      if (!response.ok) {
-        oxirgiXato = data?.error?.message || `HTTP ${response.status} (${u.model})`;
-        console.error('Gemini API xatosi:', u.model, oxirgiXato);
-        continue;
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          system_instruction: {
+            parts: [
+              {
+                text: "Sen IDROX AI san. O'zbek tilida, qisqa va aniq javob berasan. Bugungi sana: 2026-yil 8-dekabr, seshanba (O'zbekiston Respublikasi Konstitutsiyasi kuni). Markdown yulduzchalarini (**) ishlatma."
+              }
+            ]
+          },
+          contents,
+          generationConfig: {
+            temperature: 0.5,
+            maxOutputTokens: 500
+          }
+        })
       }
+    );
 
-      const reply =
-        data?.candidates?.[0]?.content?.parts
-          ?.map((p) => (typeof p?.text === 'string' ? p.text : ''))
-          .join('')
-          .trim() || '';
+    clearTimeout(timer);
+    const data = await response.json();
 
-      if (!reply) {
-        oxirgiXato = `Bo‘sh javob qaytdi (${u.model})`;
-        continue;
-      }
-
-      return res.status(200).json({
-        reply: reply,
-        text: reply,
-        answer: reply,
-        content: reply,
-        message: reply,
-        choices: [{ message: { role: 'assistant', content: reply } }]
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error: data?.error?.message || `API xatosi: ${response.status}`
       });
-    } catch (e) {
-      clearTimeout(timer);
-      oxirgiXato =
-        e?.name === 'AbortError'
-          ? `Vaqt tugadi (${u.model})`
-          : e?.message || `Tarmoq xatosi (${u.model})`;
-      console.error('So‘rov xatosi:', u.model, oxirgiXato);
-      continue;
     }
-  }
 
-  return res.status(503).json({
-    error: `Gemini hozir javob bermadi: ${oxirgiXato}`
-  });
-      }
+    const reply =
+      data?.candidates?.[0]?.content?.parts
+        ?.map((p) => (typeof p?.text === 'string' ? p.text : ''))
+        .join('')
+        .trim() || '';
+
+    if (!reply) {
+      return res.status(502).json({ error: 'Bo‘sh javob qaytdi' });
+    }
+
+    return res.status(200).json({
+      reply,
+      text: reply,
+      answer: reply,
+      content: reply,
+      message: reply,
+      choices: [{ message: { role: 'assistant', content: reply } }]
+    });
+  } catch (e) {
+    clearTimeout(timer);
+    const sabab = e?.name === 'AbortError' ? 'Javob kutish vaqti tugadi' : e?.message || 'Tarmoq xatosi';
+    return res.status(504).json({ error: sabab });
+  }
+}
