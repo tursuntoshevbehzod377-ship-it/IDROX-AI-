@@ -466,4 +466,5 @@ function apiError(statusCode, message) {
   error.statusCode = statusCode;
   error.publicMessage = message;
   return error;
-  }
+}
+  
