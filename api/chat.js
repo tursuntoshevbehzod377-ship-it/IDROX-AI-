@@ -1,104 +1,177 @@
 
 const MAX_HISTORY = 16;
 const MAX_CHARS = 12000;
+const MAX_FILES = 3;
 
 module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", process.env.ALLOWED_ORIGIN || "*");
+  res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 
   if (req.method === "OPTIONS") return res.status(204).end();
+
   if (req.method !== "POST") {
-    return res.status(405).json({ ok: false, error: "Faqat POST ishlaydi." });
+    return res.status(405).json({
+      ok: false,
+      error: "Faqat POST so'rovi qabul qilinadi."
+    });
   }
 
   try {
     const body = parseBody(req.body);
-    const raw = Array.isArray(body.messages) ? body.messages :
-      Array.isArray(body.history) ? body.history : [];
 
-    const messages = normalize(raw);
+    const rawMessages = Array.isArray(body.messages)
+      ? body.messages
+      : Array.isArray(body.history)
+      ? body.history
+      : [];
+
+    const messages = normalizeMessages(rawMessages);
 
     if (!messages.length) {
-      const text = String(body.message || body.prompt || body.text || body.query || "").trim();
-      if (text) messages.push({ role: "user", content: text.slice(0, MAX_CHARS) });
+      const single = String(
+        body.message || body.prompt || body.text || body.query || ""
+      ).trim();
+
+      if (single) {
+        messages.push({
+          role: "user",
+          content: single.slice(0, MAX_CHARS)
+        });
+      }
     }
 
     if (!messages.length) {
-      return res.status(400).json({ ok: false, error: "Xabar bo'sh." });
+      return res.status(400).json({
+        ok: false,
+        error: "Xabar bo'sh."
+      });
     }
 
-    const prompt = messages[messages.length - 1].content;
-    const action = detectAction(body.action || body.mode || "auto", prompt);
+    const lastMessage = messages[messages.length - 1].content;
+    const requestedAction = String(
+      body.action || body.mode || "auto"
+    ).toLowerCase();
 
+    const action = detectAction(
+      requestedAction,
+      messages,
+      lastMessage
+    );
+
+    // RASM YARATISH
     if (action === "image") {
-      const result = await createImage(prompt, body);
-      return res.status(200).json({ ok: true, type: "image", ...result });
+      const result = createImage(lastMessage, body, messages);
+
+      return res.status(200).json({
+        ok: true,
+        type: "image",
+        ...result
+      });
     }
 
+    // VIDEO YARATISH
     if (action === "video") {
-      const result = await createVideo(prompt, body);
-      return res.status(200).json({ ok: true, type: "video", ...result });
+      const result = await createVideo(lastMessage, body);
+
+      return res.status(200).json({
+        ok: true,
+        type: "video",
+        ...result
+      });
     }
 
-    const answer = await answerAI(messages, body);
+    // ODDIY AI SUHBATI
+    const answer = await answerChat(messages, body);
 
     return res.status(200).json({
       ok: true,
       type: "chat",
-      text: answer,
       reply: answer,
-      answer: answer,
+      text: answer,
+      answer,
       content: answer,
       message: answer,
-      choices: [{ message: { role: "assistant", content: answer } }]
+      choices: [{
+        message: {
+          role: "assistant",
+          content: answer
+        }
+      }]
     });
 
   } catch (error) {
-    console.error("IDROX AI:", error);
+    console.error("IDROX API error:", error);
+
     return res.status(error.statusCode || 500).json({
       ok: false,
-      error: error.publicMessage || "Server xatosi. Qayta urinib ko'ring."
+      error: error.publicMessage ||
+        "Serverda xatolik yuz berdi. Keyinroq qayta urinib ko'ring."
     });
   }
 };
 
-function parseBody(body) {
-  if (!body) return {};
-  if (typeof body === "string") {
-    try { return JSON.parse(body); }
-    catch { return { message: body }; }
+// BODY
+function parseBody(input) {
+  if (!input) return {};
+
+  if (typeof input === "string") {
+    try {
+      return JSON.parse(input);
+    } catch {
+      return { message: input };
+    }
   }
-  return typeof body === "object" ? body : {};
+
+  return typeof input === "object" ? input : {};
 }
 
+// XABAR MATNINI AJRATISH
 function extractText(item) {
   if (typeof item === "string") return item;
   if (!item || typeof item !== "object") return "";
+
   if (typeof item.content === "string") return item.content;
   if (typeof item.text === "string") return item.text;
   if (typeof item.message === "string") return item.message;
 
   if (Array.isArray(item.content)) {
-    return item.content.map(p => typeof p === "string" ? p : p?.text || "").join(" ");
+    return item.content.map(p =>
+      typeof p === "string" ? p : (p?.text || p?.content || "")
+    ).join(" ");
   }
+
   if (Array.isArray(item.parts)) {
-    return item.parts.map(p => typeof p === "string" ? p : p?.text || "").join(" ");
+    return item.parts.map(p =>
+      typeof p === "string" ? p : (p?.text || "")
+    ).join(" ");
   }
+
   return "";
 }
 
-function normalize(list) {
+// SUHBAT TARIXI
+function normalizeMessages(list) {
   if (!Array.isArray(list)) return [];
+
   const result = [];
 
   for (const item of list.slice(-MAX_HISTORY)) {
-    if (!item || typeof item !== "object" || item.role === "system") continue;
-    const content = extractText(item).trim().slice(0, MAX_CHARS);
+    if (!item || typeof item !== "object") continue;
+    if (item.role === "system") continue;
+
+    const content = extractText(item)
+      .trim()
+      .slice(0, MAX_CHARS);
+
     if (!content) continue;
 
-    const role = ["assistant", "model"].includes(item.role) ? "assistant" : "user";
+    const role = ["assistant", "model"].includes(item.role)
+      ? "assistant"
+      : "user";
+
     const previous = result[result.length - 1];
 
     if (previous && previous.role === role) {
@@ -108,74 +181,157 @@ function normalize(list) {
     }
   }
 
-  while (result.length && result[0].role !== "user") result.shift();
+  while (result.length && result[0].role !== "user") {
+    result.shift();
+  }
+
   return result;
 }
 
-function detectAction(action, prompt) {
-  action = String(action).toLowerCase();
+// AVTOMATIK FUNKSIYANI ANIQLASH
+function detectAction(requested, messages, prompt) {
+  if (["image", "img", "rasm"].includes(requested)) {
+    return "image";
+  }
 
-  if (["image", "img", "rasm"].includes(action)) return "image";
-  if (["video", "vid"].includes(action)) return "video";
-  if (["chat", "text", "search", "code"].includes(action)) return "chat";
-
-  if (/(video|videoni).{0,50}(yarat|yas|tayyorla|generat)|video (yarat|yas|tayyorla)/i.test(prompt)) {
+  if (["video", "vid"].includes(requested)) {
     return "video";
   }
 
-  if (/(rasm|surat|image|picture|photo).{0,50}(yarat|chiz|generat|tayyorla)|rasm (chiz|yarat)|chizib ber/i.test(prompt)) {
+  if (["chat", "text", "search", "code"].includes(requested)) {
+    return "chat";
+  }
+
+  if (requested !== "auto") return "chat";
+
+  const text = String(prompt || "").trim();
+
+  // Video so'rovi
+  if (/(video|videoni|ролик|видео).{0,50}(yarat|yas|tayyorla|generat)|\b(video yarat|video yas|video tayyorla)\b/i.test(text)) {
+    return "video";
+  }
+
+  // Rasm so'rovi
+  if (/(rasm|surat|image|picture|photo).{0,60}(yarat|chiz|generat|tayyorla)|\b(rasm yarat|rasm chiz|surat yarat|chizib ber)\b/i.test(text)) {
     return "image";
+  }
+
+  // OLDINGI SUHBATDAGI RASM NIYATINI TEKSHIRISH
+  const previousAssistant = [...messages.slice(0, -1)]
+    .reverse()
+    .find(m => m.role === "assistant");
+
+  const assistantAskedForImage = previousAssistant &&
+    /(qanday|qaysi).{0,50}(rasm|surat)|rasm.{0,70}(xohlaysiz|tasvirlab|chizib|yaratib)|surat.{0,60}(xohlaysiz|tasvirlab)|tasvirlab bersangiz|rasm chizib berishimni/i.test(
+      previousAssistant.content
+    );
+
+  const shortSubject =
+    text.length > 0 &&
+    text.length <= 100 &&
+    !/[?\n]/.test(text) &&
+    !/^(salom|assalomu alaykum|rahmat|ha|yo'q|yoq|ok|mayli)\b/i.test(text);
+
+  // Masalan: AI "Qanday rasm xohlaysiz?" desa,
+  // foydalanuvchi "Maymun" deb javob bersa ham rasm yaratiladi.
+  if (assistantAskedForImage && shortSubject) {
+    return "image";
+  }
+
+  // Oldingi suhbatda video mavzusi bo'lsa
+  const assistantAskedForVideo = previousAssistant &&
+    /(qanday|qaysi).{0,50}video|video.{0,60}(xohlaysiz|tasvirlab|tayyorlay)/i.test(
+      previousAssistant.content
+    );
+
+  if (assistantAskedForVideo && shortSubject) {
+    return "video";
   }
 
   return "chat";
 }
 
-function systemPrompt(extra = "") {
-  const today = new Date().toLocaleDateString("uz-UZ", {
+// SANA
+function getTodayUz() {
+  return new Date().toLocaleDateString("uz-UZ", {
     timeZone: "Asia/Tashkent",
     year: "numeric",
     month: "long",
     day: "numeric",
     weekday: "long"
   });
-
-  return `Sen IDROX AI san.
-Foydalanuvchi qaysi tilda yozsa, o'sha tilda javob ber.
-O'zbek tilida ravon, tushunarli va imloviy to'g'ri yoz.
-Dasturlash so'ralganda to'liq ishlaydigan kod ber.
-Bilmagan narsangni to'qib chiqarmagin.
-Bugungi sana: ${today}.
-${extra}`;
 }
 
-async function fetchAPI(url, options, timeout = 25000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeout);
+// AI KO'RSATMALARI
+function buildSystemPrompt(extra = "") {
+  return [
+    "Sen IDROX AI san: aqlli, foydali va ko'p tilli yordamchi.",
+    "Foydalanuvchi qaysi tilda yozsa, o'sha tilda ravon va tabiiy javob ber.",
+    "O'zbek tilida imlo qoidalariga rioya qil; ma'nosiz so'z yoki uydirma fakt ishlatma.",
+    "Tarjima so'ralganda aniq va to'g'ri tarjima ber.",
+    "Dasturlash so'ralganda to'liq, ishlaydigan kod yoz va kerakli fayl nomini ko'rsat.",
+    "Oddiy matnda ortiqcha Markdown belgilarini ishlatma.",
+    "Bilmagan narsangni to'qib chiqarmagin.",
+    "Bugungi sana (Toshkent): " + getTodayUz() + ".",
+    extra
+  ].filter(Boolean).join("\n");
+}
 
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
+// MARKDOWN TOZALASH
+function cleanText(value) {
+  let text = String(value || "");
+
+  const pieces = text.split(/(```[\s\S]*?```)/g);
+
+  text = pieces.map((part, index) => {
+    if (index % 2 === 1) return part;
+    return part.replace(/\*\*/g, "");
+  }).join("");
+
+  return text
+    .replace(/^\s*constraints\s*:[\s\S]*?(?=\n\s*\n|$)/i, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+// FAYLLAR
+function summarizeAttachments(attachments) {
+  if (!Array.isArray(attachments) || !attachments.length) {
+    return "";
   }
+
+  const names = attachments.slice(0, MAX_FILES)
+    .map(f => String(f?.name || "fayl").slice(0, 100));
+
+  return "Foydalanuvchi fayl biriktirdi: " +
+    names.join(", ") +
+    ". Agar fayl mazmuni modelga uzatilmagan bo'lsa, uni ko'rdim deb aytma.";
 }
 
-function attachmentParts(files) {
-  if (!Array.isArray(files)) return [];
+function buildGeminiAttachmentParts(attachments) {
+  if (!Array.isArray(attachments)) return [];
+
   const parts = [];
 
-  for (const file of files.slice(0, 3)) {
+  for (const file of attachments.slice(0, MAX_FILES)) {
     if (!file || typeof file.data !== "string") continue;
 
-    const match = file.data.match(/^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/);
-    if (!match) continue;
+    const match = file.data.match(
+      /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/
+    );
 
-    const mime = String(file.type || match[1]).toLowerCase();
-    if (!mime.startsWith("image/") && mime !== "application/pdf") continue;
-    if (match[2].length > 1500000) continue;
+    if (!match || match[2].length > 1400000) continue;
+
+    const mimeType = String(file.type || match[1]).toLowerCase();
+
+    if (!mimeType.startsWith("image/") &&
+        mimeType !== "application/pdf") {
+      continue;
+    }
 
     parts.push({
       inline_data: {
-        mime_type: mime,
+        mime_type: mimeType,
         data: match[2]
       }
     });
@@ -184,49 +340,84 @@ function attachmentParts(files) {
   return parts;
 }
 
-async function answerAI(messages, body) {
-  const geminiKey = String(process.env.GEMINI_API_KEY || "").trim();
-  const openRouterKey = String(process.env.OPENROUTER_API_KEY || "").trim();
-  const tavilyKey = String(process.env.TAVILY_API_KEY || "").trim();
+// INTERNET SO'ROVLARI UCHUN VAQT CHEGARASI
+async function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
+  const controller = new AbortController();
+
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ASOSIY AI
+async function answerChat(messages, body) {
+  const geminiKey = String(
+    process.env.GEMINI_API_KEY || ""
+  ).trim();
+
+  const openRouterKey = String(
+    process.env.OPENROUTER_API_KEY || ""
+  ).trim();
+
+  const tavilyKey = String(
+    process.env.TAVILY_API_KEY || ""
+  ).trim();
 
   if (!geminiKey && !openRouterKey) {
-    throw apiError(503, "Gemini yoki OpenRouter API kaliti sozlanmagan.");
+    throw publicError(
+      503,
+      "Vercel Environment Variables bo'limida GEMINI_API_KEY yoki OPENROUTER_API_KEY kiriting."
+    );
   }
 
   const last = messages[messages.length - 1].content;
-  let searchInfo = "";
 
-  const wantsSearch = body.webSearch === true ||
-    /(internetdan qidir|internetda qidir|yangilik|bugun|hozirgi kurs|dollar kursi|ob-havo|ob havo|eng yangi)/i.test(last);
+  // INTERNET QIDIRUVI
+  const wantsSearch =
+    body.webSearch === true ||
+    /(internetdan qidir|internetda qidir|web search|yangilik|bugun|hozirgi kurs|dollar kursi|ob-havo|ob havo|eng yangi|so'nggi xabar)/i.test(last);
+
+  let searchContext = "";
 
   if (wantsSearch && tavilyKey) {
-    searchInfo = await searchWeb(last, tavilyKey);
+    searchContext = await searchWeb(last, tavilyKey);
   }
 
-  const fileNames = Array.isArray(body.attachments)
-    ? body.attachments.slice(0, 3).map(f => f.name || "fayl").join(", ")
-    : "";
+  const extra = [
+    searchContext,
+    summarizeAttachments(body.attachments)
+  ].filter(Boolean).join("\n\n");
 
-  const instructions = systemPrompt(
-    searchInfo + (fileNames ? "\nBiriktirilgan fayllar: " + fileNames : "")
-  );
-
+  const instructions = buildSystemPrompt(extra);
   const errors = [];
 
-  // GEMINI — asosiy AI
+  // GEMINI ASOSIY AI
   if (geminiKey) {
     try {
-      const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+      const model =
+        process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
-      const contents = messages.map((m, i) => {
-        const parts = [{ text: m.content }];
+      const contents = messages.map((message, index) => {
+        const parts = [{ text: message.content }];
 
-        if (i === messages.length - 1 && m.role === "user") {
-          parts.push(...attachmentParts(body.attachments));
+        if (index === messages.length - 1 &&
+            message.role === "user") {
+          parts.push(
+            ...buildGeminiAttachmentParts(body.attachments)
+          );
         }
 
         return {
-          role: m.role === "assistant" ? "model" : "user",
+          role: message.role === "assistant" ? "model" : "user",
           parts
         };
       });
@@ -237,11 +428,15 @@ async function answerAI(messages, body) {
         ":generateContent?key=" +
         encodeURIComponent(geminiKey);
 
-      const response = await fetchAPI(url, {
+      const response = await fetchWithTimeout(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: instructions }] },
+          system_instruction: {
+            parts: [{ text: instructions }]
+          },
           contents,
           generationConfig: {
             temperature: 0.35,
@@ -253,35 +448,43 @@ async function answerAI(messages, body) {
       const data = await response.json().catch(() => ({}));
 
       if (response.ok) {
-        const answer = (data.candidates?.[0]?.content?.parts || [])
-          .filter(p => !p.thought && typeof p.text === "string")
-          .map(p => p.text)
-          .join("")
-          .trim();
+        const answer = cleanText(
+          (data.candidates?.[0]?.content?.parts || [])
+            .filter(p => !p.thought && typeof p.text === "string")
+            .map(p => p.text)
+            .join("")
+        );
 
         if (answer) return answer;
       }
 
-      errors.push("Gemini: " + (data.error?.message || response.status));
+      errors.push(
+        "Gemini: " + (data.error?.message || response.status)
+      );
 
-    } catch (e) {
-      errors.push("Gemini: " + e.message);
+    } catch (error) {
+      errors.push(
+        "Gemini: " +
+        (error.name === "AbortError" ? "vaqt tugadi" : error.message)
+      );
     }
   }
 
-  // OPENROUTER — zaxira AI
+  // OPENROUTER ZAXIRA AI
   if (openRouterKey) {
     try {
-      const model = process.env.OPENROUTER_MODEL || "openrouter/auto";
+      const model =
+        process.env.OPENROUTER_MODEL || "openrouter/auto";
 
-      const response = await fetchAPI(
+      const response = await fetchWithTimeout(
         "https://openrouter.ai/api/v1/chat/completions",
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: "Bearer " + openRouterKey,
-            "HTTP-Referer": process.env.APP_URL || "https://idrox-ai.vercel.app",
+            "HTTP-Referer":
+              process.env.APP_URL || "https://idrox-ai.vercel.app",
             "X-Title": "IDROX AI"
           },
           body: JSON.stringify({
@@ -298,53 +501,76 @@ async function answerAI(messages, body) {
       );
 
       const data = await response.json().catch(() => ({}));
-      const answer = data.choices?.[0]?.message?.content;
 
-      if (response.ok && answer) return String(answer).trim();
+      const answer = cleanText(
+        data.choices?.[0]?.message?.content
+      );
 
-      errors.push("OpenRouter: " + (data.error?.message || response.status));
+      if (response.ok && answer) return answer;
 
-    } catch (e) {
-      errors.push("OpenRouter: " + e.message);
+      errors.push(
+        "OpenRouter: " +
+        (data.error?.message || response.status)
+      );
+
+    } catch (error) {
+      errors.push(
+        "OpenRouter: " +
+        (error.name === "AbortError" ? "vaqt tugadi" : error.message)
+      );
     }
   }
 
-  throw apiError(
+  throw publicError(
     503,
-    "AI javob bermadi. API kalitlari, model nomi va limitlarni tekshiring. " +
+    "AI javob bera olmadi. Gemini kaliti/modeli va OpenRouter kreditlarini tekshiring. " +
     errors.join(" | ")
   );
 }
 
-async function searchWeb(query, key) {
+// TAVILY INTERNET QIDIRUVI
+async function searchWeb(query, apiKey) {
   try {
-    const response = await fetchAPI("https://api.tavily.com/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        api_key: key,
-        query: query.slice(0, 400),
-        max_results: 5,
-        include_answer: true
-      })
-    }, 12000);
+    const response = await fetchWithTimeout(
+      "https://api.tavily.com/search",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          api_key: apiKey,
+          query: query.slice(0, 400),
+          search_depth: "basic",
+          max_results: 5,
+          include_answer: true
+        })
+      },
+      12000
+    );
 
     const data = await response.json().catch(() => ({}));
+
     if (!response.ok) return "";
 
-    const results = [];
-    if (data.answer) results.push("Xulosa: " + data.answer);
+    const lines = [];
 
-    for (const item of (data.results || []).slice(0, 5)) {
-      results.push(
-        "- " + (item.title || "Manba") + ": " +
-        String(item.content || "").slice(0, 600) +
-        (item.url ? " URL: " + item.url : "")
-      );
+    if (data.answer) {
+      lines.push("Qidiruv xulosasi: " + data.answer);
     }
 
-    return results.length
-      ? "Internet qidiruvi:\n" + results.join("\n")
+    for (const item of (data.results || []).slice(0, 5)) {
+      if (item.title || item.content) {
+        lines.push(
+          "- " + (item.title || "Manba") +
+          ": " + String(item.content || "").slice(0, 600) +
+          (item.url ? " URL: " + item.url : "")
+        );
+      }
+    }
+
+    return lines.length
+      ? "Internet qidiruvi natijalari:\n" + lines.join("\n")
       : "";
 
   } catch {
@@ -353,12 +579,38 @@ async function searchWeb(query, key) {
 }
 
 // RASM YARATISH
-async function createImage(prompt, body) {
-  const description = String(body.imagePrompt || prompt).trim().slice(0, 1500);
+function createImage(prompt, body, messages) {
+  let description = String(
+    body.imagePrompt || prompt
+  ).trim().slice(0, 1500);
 
-  if (!description) throw apiError(400, "Rasm tavsifini yozing.");
+  if (!description) {
+    throw publicError(400, "Rasm uchun tavsif yozing.");
+  }
 
-  const model = process.env.POLLINATIONS_MODEL || "flux";
+  // OLDINGI SUHBATDAN RASM MAVZUSINI TUSHUNISH
+  const previousAssistant = [...messages.slice(0, -1)]
+    .reverse()
+    .find(m => m.role === "assistant");
+
+  const wasFollowup = previousAssistant &&
+    /(qanday|qaysi).{0,50}(rasm|surat)|rasm.{0,70}(xohlaysiz|tasvirlab|chizib|yaratib)|tasvirlab bersangiz/i.test(
+      previousAssistant.content
+    );
+
+  // Masalan, foydalanuvchi "Maymun" deb yozsa,
+  // rasm tavsifini boyitamiz.
+  if (wasFollowup && description.length < 120) {
+    description =
+      "A beautiful, detailed, high-quality image of " +
+      description +
+      ". Clear main subject, attractive composition, natural lighting, rich details.";
+  }
+
+  const model = String(
+    process.env.POLLINATIONS_MODEL || "flux"
+  ).trim();
+
   const params = new URLSearchParams({
     model,
     nologo: "true",
@@ -374,27 +626,38 @@ async function createImage(prompt, body) {
     text: "Rasm yaratish so'rovi yuborildi.",
     reply: "Rasm yaratish so'rovi yuborildi.",
     imageUrl,
+    prompt: description,
     provider: "Pollinations"
   };
 }
 
 // VIDEO YARATISH
 async function createVideo(prompt, body) {
-  const endpoint = String(process.env.VIDEO_API_URL || "").trim();
-  const key = String(process.env.VIDEO_API_KEY || "").trim();
+  const endpoint = String(
+    process.env.VIDEO_API_URL || ""
+  ).trim();
 
-  if (!endpoint || !key) {
-    throw apiError(503, "Video API hali ulanmagan. VIDEO_API_URL va VIDEO_API_KEY kerak.");
+  const apiKey = String(
+    process.env.VIDEO_API_KEY || ""
+  ).trim();
+
+  if (!endpoint || !apiKey) {
+    throw publicError(
+      503,
+      "Video API ulanmagan. VIDEO_API_URL va VIDEO_API_KEY kerak."
+    );
   }
 
-  const response = await fetchAPI(endpoint, {
+  const response = await fetchWithTimeout(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + key
+      Authorization: "Bearer " + apiKey
     },
     body: JSON.stringify({
-      prompt: String(body.videoPrompt || prompt).slice(0, 2000),
+      prompt: String(body.videoPrompt || prompt)
+        .trim()
+        .slice(0, 2000),
       duration: Number(body.duration || 5),
       aspect_ratio: body.aspectRatio || "16:9"
     })
@@ -403,7 +666,11 @@ async function createVideo(prompt, body) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw apiError(502, "Video xizmati xato qaytardi.");
+    throw publicError(
+      502,
+      "Video xizmati xato qaytardi: " +
+      (data.message || data.error?.message || response.status)
+    );
   }
 
   const videoUrl =
@@ -418,10 +685,11 @@ async function createVideo(prompt, body) {
   };
 }
 
-function apiError(statusCode, message) {
-  const error = new Error(message);
+// XATOLIK
+function publicError(statusCode, publicMessage) {
+  const error = new Error(publicMessage);
   error.statusCode = statusCode;
-  error.publicMessage = message;
+  error.publicMessage = publicMessage;
   return error;
-      }
-    
+    }
+  
