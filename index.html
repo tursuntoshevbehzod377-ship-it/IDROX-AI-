@@ -1,29 +1,778 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="uz">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#05070c"><title>IDROX AI</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#fff0f6">
+<title>IDROX AI</title>
+
 <style>
-*{box-sizing:border-box}body{margin:0;background:#05070c;color:#eefaff;font-family:Arial,sans-serif;height:100dvh;display:flex;flex-direction:column}
-header{height:62px;display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid #18313b;background:#080e17}
-header img{width:42px;height:42px;object-fit:contain}header b{letter-spacing:2px;background:linear-gradient(90deg,#37e9f5,#58f5b2,#f04bdc);color:transparent;background-clip:text}
-main{flex:1;overflow:auto;padding:18px 14px 10px}.welcome{text-align:center;margin:7vh auto 24px}.welcome img{width:155px;height:155px;object-fit:contain;filter:drop-shadow(0 0 15px #21dce866)}h1{font-size:27px;margin:12px 0 8px}h1 span{color:#46e9df}.welcome p{color:#92a3b2}
-#messages{max-width:760px;margin:auto;display:flex;flex-direction:column;gap:14px}.msg{padding:12px 15px;border-radius:14px;max-width:88%;white-space:pre-wrap;line-height:1.55;font-size:15px}.user{align-self:flex-end;background:#12333b;border:1px solid #24616a}.ai{align-self:flex-start;background:#101a27;border:1px solid #24394a}
-footer{padding:10px 12px max(12px,env(safe-area-inset-bottom));background:#05070c}.entry{max-width:760px;margin:auto;display:flex;gap:8px;padding:8px;border:1px solid #24505a;border-radius:16px;background:#0b121d}.entry textarea{flex:1;min-width:0;resize:none;max-height:120px;border:0;outline:0;background:transparent;color:white;padding:8px;font-size:15px}.entry button{width:44px;border:0;border-radius:12px;background:linear-gradient(135deg,#31dce9,#53edaa);font-size:22px;color:#061016}.hint{text-align:center;color:#647586;font-size:10px;margin:7px}
+:root{
+ --pink:#ec4899;
+ --purple:#a855f7;
+ --light:#fff5f9;
+ --text:#302431;
+ --glass:rgba(255,255,255,.83);
+ --border:rgba(226,126,174,.25);
+}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ height:100dvh;
+ display:flex;
+ flex-direction:column;
+ overflow:hidden;
+ font-family:Arial,sans-serif;
+ color:var(--text);
+ background:#fff0f6;
+}
+body:before{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:-2;
+ background:url("/background.png") center center/cover no-repeat;
+}
+body:after{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:-1;
+ background:rgba(255,239,247,.69);
+ backdrop-filter:blur(1px);
+}
+button,textarea,input{font:inherit}
+button{cursor:pointer}
+
+/* HEADER */
+header{
+ height:65px;
+ flex-shrink:0;
+ display:flex;
+ align-items:center;
+ gap:12px;
+ padding:8px 15px;
+ background:rgba(255,255,255,.88);
+ border-bottom:1px solid var(--border);
+ backdrop-filter:blur(15px);
+}
+.logo{
+ width:43px;height:43px;
+ object-fit:contain;
+ border-radius:50%;
+}
+.brand{
+ font-weight:bold;
+ letter-spacing:2px;
+ font-size:19px;
+ background:linear-gradient(90deg,#ec4899,#a855f7);
+ background-clip:text;
+ color:transparent;
+}
+.header-btn{
+ margin-left:auto;
+ border:0;
+ background:#fff0f6;
+ border-radius:12px;
+ padding:10px;
+ color:#bd4382;
+ font-size:20px;
+}
+
+/* SIDEBAR */
+.overlay{
+ display:none;
+ position:fixed;
+ inset:0;
+ z-index:10;
+ background:#28132166;
+}
+.overlay.show{display:block}
+.sidebar{
+ position:fixed;
+ z-index:11;
+ top:0;bottom:0;left:0;
+ width:min(290px,85vw);
+ padding:18px;
+ background:rgba(255,250,253,.97);
+ backdrop-filter:blur(20px);
+ transform:translateX(-105%);
+ transition:.25s;
+ overflow:auto;
+ box-shadow:5px 0 30px #8d426022;
+}
+.sidebar.open{transform:translateX(0)}
+.side-head{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ margin-bottom:22px;
+}
+.side-head img{width:43px;height:43px;object-fit:contain}
+.side-head b{color:#d94691;letter-spacing:2px}
+.side-btn{
+ display:flex;
+ align-items:center;
+ gap:13px;
+ width:100%;
+ padding:14px;
+ border:0;
+ border-radius:13px;
+ background:transparent;
+ text-align:left;
+ color:#493342;
+ margin:4px 0;
+ font-size:15px;
+}
+.side-btn:active,.side-btn:hover{background:#ffe4f0}
+.side-title{
+ color:#b77a99;
+ font-size:12px;
+ margin:22px 10px 8px;
+}
+.history-item{
+ padding:11px;
+ border-radius:10px;
+ font-size:13px;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+ cursor:pointer;
+}
+.history-item:hover{background:#ffe4f0}
+
+/* MAIN */
+main{
+ flex:1;
+ min-height:0;
+ overflow-y:auto;
+ padding:18px 14px;
+ scroll-behavior:smooth;
+}
+.welcome{
+ max-width:550px;
+ margin:7vh auto 30px;
+ text-align:center;
+}
+.welcome-logo{
+ width:155px;height:155px;
+ object-fit:contain;
+ filter:drop-shadow(0 5px 15px #ec489955);
+}
+h1{font-size:27px;margin:14px 0 8px}
+h1 span{color:#df4897}
+.welcome p{color:#806779}
+#messages{
+ max-width:760px;
+ margin:auto;
+ display:flex;
+ flex-direction:column;
+ gap:14px;
+ padding-bottom:15px;
+}
+.msg{
+ max-width:90%;
+ padding:13px 16px;
+ border-radius:17px;
+ line-height:1.55;
+ font-size:15px;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+.user{
+ align-self:flex-end;
+ background:linear-gradient(135deg,#fbcfe8,#f5d0fe);
+ border:1px solid #edb5d5;
+}
+.ai{
+ align-self:flex-start;
+ background:rgba(255,255,255,.91);
+ border:1px solid #f0c6dd;
+ box-shadow:0 3px 12px #bd63951a;
+}
+.typing{color:#b34c86;font-style:italic}
+
+/* QUICK ACTIONS */
+.quick{
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:9px;
+ max-width:550px;
+ margin:20px auto;
+}
+.quick button{
+ border:1px solid #f2bdd7;
+ background:#ffffffd9;
+ color:#b83e82;
+ padding:11px 14px;
+ border-radius:20px;
+ font-size:13px;
+}
+
+/* COMPOSER */
+footer{
+ flex-shrink:0;
+ padding:10px 12px max(12px,env(safe-area-inset-bottom));
+ background:rgba(255,249,252,.91);
+ backdrop-filter:blur(18px);
+ border-top:1px solid var(--border);
+}
+.entry{
+ max-width:760px;
+ margin:auto;
+ display:flex;
+ align-items:flex-end;
+ gap:7px;
+ padding:8px;
+ border:1px solid #e9a9cc;
+ border-radius:20px;
+ background:white;
+ box-shadow:0 4px 18px #c96c9918;
+}
+.entry textarea{
+ flex:1;
+ min-width:0;
+ resize:none;
+ max-height:120px;
+ border:0;
+ outline:0;
+ background:transparent;
+ color:#422b3b;
+ padding:11px 5px;
+ font-size:15px;
+}
+.tool{
+ width:41px;height:41px;
+ flex-shrink:0;
+ border:0;
+ border-radius:13px;
+ background:#fff0f6;
+ color:#d94691;
+ font-size:19px;
+}
+.send{
+ background:linear-gradient(135deg,#ec4899,#a855f7);
+ color:white;
+ font-size:22px;
+}
+.hint{
+ text-align:center;
+ color:#a17e92;
+ font-size:10px;
+ margin:8px 0 0;
+}
+.file-name{
+ max-width:760px;
+ margin:5px auto;
+ font-size:12px;
+ color:#b13d83;
+}
+
+/* PLUS MENU */
+.plus-menu{
+ display:none;
+ max-width:760px;
+ margin:0 auto 9px;
+ padding:12px;
+ background:white;
+ border:1px solid var(--border);
+ border-radius:16px;
+ box-shadow:0 5px 20px #a34a7818;
+}
+.plus-menu.show{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plus-menu button{
+ padding:13px 8px;
+ border:0;
+ border-radius:12px;
+ background:#fff0f6;
+ color:#9d3974;
+ text-align:left;
+ font-size:13px;
+}
+.hidden{display:none!important}
+
+/* MODAL */
+.modal{
+ display:none;
+ position:fixed;
+ z-index:30;
+ inset:0;
+ background:#28132188;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+}
+.modal.show{display:flex}
+.modal-box{
+ width:100%;
+ max-width:420px;
+ padding:20px;
+ background:white;
+ border-radius:20px;
+ box-shadow:0 10px 40px #54243d44;
+}
+.modal-box h3{margin-top:0;color:#d94691}
+.modal-box input{
+ width:100%;
+ padding:12px;
+ border:1px solid #edb5d5;
+ border-radius:10px;
+ margin:10px 0;
+}
+.modal-actions{display:flex;gap:10px;margin-top:15px}
+.modal-actions button{
+ flex:1;padding:12px;border:0;
+ border-radius:12px;background:#fce7f3;color:#a83273;
+}
+.modal-actions button:last-child{
+ background:#df4897;color:white;
+}
+@media(min-width:700px){
+ main{padding:25px}
+ .welcome{margin-top:5vh}
+}
 </style>
 </head>
+
 <body>
-<header><img src="/logo.png" alt="IDROX AI"><b>IDROX AI</b></header>
-<main id="main"><section class="welcome" id="welcome"><img src="/logo.png" alt="IDROX AI logotipi"><h1>Salom! Men <span>IDROX AI</span></h1><p>Sizga qanday yordam bera olaman?</p></section><div id="messages"></div></main>
-<footer><div class="entry"><textarea id="q" rows="1" placeholder="Xabaringizni yozing..."></textarea><button id="send" aria-label="Yuborish">↑</button></div><div class="hint">IDROX AI xato qilishi mumkin. Muhim ma’lumotlarni tekshiring.</div></footer>
+
+<header>
+ <button class="header-btn" id="menuBtn">☰</button>
+ <img class="logo" src="/logo.png" alt="IDROX AI">
+ <b class="brand">IDROX AI</b>
+ <button class="header-btn" id="newBtn" title="Yangi chat">＋</button>
+</header>
+
+<div class="overlay" id="overlay"></div>
+
+<aside class="sidebar" id="sidebar">
+ <div class="side-head">
+  <img src="/logo.png" alt="Logo">
+  <b>IDROX AI</b>
+ </div>
+
+ <button class="side-btn" data-action="new">✏️ Yangi chat</button>
+ <button class="side-btn" data-action="image">🖼 Rasm yaratish</button>
+ <button class="side-btn" data-action="write">✍️ Write or edit</button>
+ <button class="side-btn" data-action="search">🌐 Internet qidiruvi</button>
+ <button class="side-btn" data-action="upload">📎 Fayl yuklash</button>
+ <button class="side-btn" data-action="voice">🎙 Ovozli yozish</button>
+
+ <div class="side-title">KUTUBXONA</div>
+ <button class="side-btn" data-action="library">📚 Library</button>
+ <button class="side-btn" data-action="projects">📁 Projects</button>
+ <button class="side-btn" data-action="settings">⚙️ Sozlamalar</button>
+
+ <div class="side-title">SUHBATLAR TARIXI</div>
+ <div id="historyList"></div>
+</aside>
+
+<main id="main">
+
+ <section class="welcome" id="welcome">
+  <img class="welcome-logo" src="/logo.png" alt="IDROX AI">
+  <h1>Salom! Men <span>IDROX AI</span></h1>
+  <p>Sizga qanday yordam bera olaman?</p>
+
+  <div class="quick">
+   <button data-action="image">🖼 Rasm yaratish</button>
+   <button data-action="write">✍️ Matn yozish</button>
+   <button data-action="search">🌐 Qidiruv</button>
+   <button data-action="upload">📎 Fayl yuklash</button>
+  </div>
+ </section>
+
+ <div id="messages"></div>
+</main>
+
+<footer>
+
+ <div class="plus-menu" id="plusMenu">
+  <button data-action="upload">📎 Fayl biriktirish</button>
+  <button data-action="camera">📷 Kamera</button>
+  <button data-action="image">🎨 Rasm yaratish</button>
+  <button data-action="write">✍️ Matn yozish</button>
+  <button data-action="search">🌐 Internet qidiruvi</button>
+  <button data-action="voice">🎙 Ovozli yozish</button>
+ </div>
+
+ <div class="file-name" id="fileName"></div>
+
+ <div class="entry">
+  <button class="tool" id="plusBtn" aria-label="Qo‘shimchalar">＋</button>
+
+  <textarea id="q" rows="1"
+   placeholder="IDROX AI ga xabar yozing..."></textarea>
+
+  <button class="tool" id="micBtn" aria-label="Mikrofon">🎙</button>
+  <button class="tool send" id="sendBtn" aria-label="Yuborish">↑</button>
+ </div>
+
+ <div class="hint">
+  IDROX AI xato qilishi mumkin. Muhim ma’lumotlarni tekshiring.
+ </div>
+</footer>
+
+<input type="file" id="fileInput" hidden multiple
+ accept="image/*,.pdf,.txt,.doc,.docx">
+
+<input type="file" id="cameraInput" hidden
+ accept="image/*" capture="environment">
+
+<div class="modal" id="modal">
+ <div class="modal-box">
+  <h3 id="modalTitle">IDROX AI</h3>
+  <div id="modalContent"></div>
+  <div class="modal-actions">
+   <button id="closeModal">Yopish</button>
+   <button id="confirmModal">Tasdiqlash</button>
+  </div>
+ </div>
+</div>
+
 <script>
-const q=document.getElementById('q'), messages=document.getElementById('messages'), main=document.getElementById('main');
+const $=id=>document.getElementById(id);
+
+const q=$('q');
+const messages=$('messages');
+const main=$('main');
+
 let history=[];
-function add(role,text){const d=document.createElement('div');d.className='msg '+role;d.textContent=text;messages.appendChild(d);main.scrollTop=main.scrollHeight}
-async function send(){const text=q.value.trim();if(!text)return;q.value='';document.getElementById('welcome').style.display='none';add('user',text);history.push({role:'user',text});document.getElementById('send').disabled=true;
-try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});const data=await r.json();if(!r.ok)throw Error(data.error||'Server xatosi');add('ai',data.text);history.push({role:'assistant',text:data.text})}
-catch(e){add('ai','Xatolik: '+e.message+'. Vercel sozlamasidagi GEMINI_API_KEY kalitini tekshirish kerak.')}
-finally{document.getElementById('send').disabled=false;q.focus()}}
-document.getElementById('send').onclick=send;q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}})
+let currentTitle='';
+let selectedFiles=[];
+let currentMode='chat';
+
+const storageKey='idrox_history_v2';
+
+function saveHistory(){
+ try{
+  localStorage.setItem(storageKey,JSON.stringify(history));
+ }catch(e){}
+}
+
+function addMessage(role,text){
+ const d=document.createElement('div');
+ d.className='msg '+role;
+ d.textContent=text;
+ messages.appendChild(d);
+ main.scrollTop=main.scrollHeight;
+ return d;
+}
+
+function hideWelcome(){
+ $('welcome').classList.add('hidden');
+}
+
+function newChat(){
+ history=[];
+ messages.innerHTML='';
+ $('welcome').classList.remove('hidden');
+ q.value='';
+ selectedFiles=[];
+ $('fileName').textContent='';
+ currentTitle='';
+ saveHistory();
+ closeSidebar();
+}
+
+function renderHistory(){
+ const box=$('historyList');
+ box.innerHTML='';
+
+ [...history].reverse().forEach((item,index)=>{
+  const d=document.createElement('div');
+  d.className='history-item';
+  d.textContent=item.title||'Yangi suhbat';
+  d.onclick=()=>{
+   messages.innerHTML='';
+   hideWelcome();
+   item.messages.forEach(m=>addMessage(
+    m.role==='assistant'?'ai':'user',m.text
+   ));
+   closeSidebar();
+  };
+  box.appendChild(d);
+ });
+}
+
+async function send(){
+ const text=q.value.trim();
+ if(!text && !selectedFiles.length)return;
+
+ const outgoing=text || 'Biriktirilgan faylni ko‘rib chiqing.';
+ q.value='';
+ hideWelcome();
+
+ addMessage('user',outgoing);
+
+ if(!currentTitle)currentTitle=outgoing.slice(0,40);
+
+ const payloadMessages=[
+  ...history.map(m=>({
+   role:m.role,
+   text:m.text
+  })),
+  {role:'user',text:outgoing}
+ ];
+
+ const typing=addMessage('ai','IDROX AI javob tayyorlamoqda...');
+ typing.classList.add('typing');
+
+ $('sendBtn').disabled=true;
+
+ try{
+  const r=await fetch('/api/chat',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    messages:payloadMessages,
+    files:selectedFiles.map(f=>({
+     name:f.name,
+     type:f.type
+    }))
+   })
+  });
+
+  const contentType=r.headers.get('content-type')||'';
+  const raw=await r.text();
+
+  let data;
+  if(contentType.includes('application/json')){
+   try{data=JSON.parse(raw)}
+   catch(e){throw Error('Server JSON javobi noto‘g‘ri.')}
+  }else{
+   throw Error(
+    'Server JSON o‘rniga HTML yoki boshqa javob qaytardi. '+
+    'Vercel /api/chat faylini tekshirish kerak.'
+   );
+  }
+
+  if(!r.ok)throw Error(data.error||'Server xatosi');
+
+  if(!data.text)throw Error('Server javob matnini yubormadi.');
+
+  typing.classList.remove('typing');
+  typing.textContent=data.text;
+
+  history.push({role:'user',text:outgoing});
+  history.push({role:'assistant',text:data.text});
+
+  saveHistory();
+  renderHistory();
+
+ }catch(e){
+  typing.classList.remove('typing');
+  typing.textContent='Xatolik: '+e.message;
+ }finally{
+  $('sendBtn').disabled=false;
+  selectedFiles=[];
+  $('fileName').textContent='';
+  q.focus();
+ }
+}
+
+$('sendBtn').onclick=send;
+
+q.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey){
+  e.preventDefault();
+  send();
+ }
+});
+
+q.addEventListener('input',()=>{
+ q.style.height='auto';
+ q.style.height=Math.min(q.scrollHeight,120)+'px';
+});
+
+/* SIDEBAR */
+function openSidebar(){
+ $('sidebar').classList.add('open');
+ $('overlay').classList.add('show');
+}
+function closeSidebar(){
+ $('sidebar').classList.remove('open');
+ $('overlay').classList.remove('show');
+}
+$('menuBtn').onclick=openSidebar;
+$('overlay').onclick=closeSidebar;
+$('newBtn').onclick=newChat;
+
+/* PLUS MENU */
+$('plusBtn').onclick=()=>{
+ $('plusMenu').classList.toggle('show');
+};
+
+/* FILE UPLOAD */
+function uploadFiles(camera=false){
+ (camera?$('cameraInput'):$('fileInput')).click();
+}
+
+function processFiles(files){
+ selectedFiles=Array.from(files||[]);
+ $('fileName').textContent=selectedFiles.length
+  ?'Biriktirildi: '+selectedFiles.map(f=>f.name).join(', ')
+  :'';
+ $('plusMenu').classList.remove('show');
+}
+
+$('fileInput').onchange=e=>processFiles(e.target.files);
+$('cameraInput').onchange=e=>processFiles(e.target.files);
+
+/* MODAL */
+function showModal(title,placeholder,callback){
+ $('modalTitle').textContent=title;
+ $('modalContent').innerHTML=
+  '<input id="modalInput" placeholder="'+placeholder+'">';
+ $('modal').classList.add('show');
+ $('confirmModal').onclick=()=>{
+  const value=$('modalInput').value.trim();
+  if(value){
+   $('modal').classList.remove('show');
+   callback(value);
+  }
+ };
+}
+$('closeModal').onclick=()=>$('modal').classList.remove('show');
+
+/* MODES */
+function setMode(mode){
+ currentMode=mode;
+ $('plusMenu').classList.remove('show');
+
+ const prompts={
+  image:'Rasm yaratish uchun tavsif yozing...',
+  write:'Nima yozish yoki tahrirlash kerak?',
+  search:'Internetdan nima qidiray?',
+  chat:'IDROX AI ga xabar yozing...'
+ };
+
+ q.placeholder=prompts[mode]||prompts.chat;
+ q.focus();
+}
+
+function action(name){
+ closeSidebar();
+ $('plusMenu').classList.remove('show');
+
+ switch(name){
+
+  case 'new':
+   newChat();
+   break;
+
+  case 'upload':
+   uploadFiles();
+   break;
+
+  case 'camera':
+   uploadFiles(true);
+   break;
+
+  case 'image':
+   setMode('image');
+   showModal('Rasm yaratish','Rasm tavsifini yozing',value=>{
+    q.value='Rasm yarat: '+value;
+    send();
+   });
+   break;
+
+  case 'write':
+   setMode('write');
+   break;
+
+  case 'search':
+   setMode('search');
+   break;
+
+  case 'voice':
+   startVoice();
+   break;
+
+  case 'library':
+   showModal('Library',
+    'Saqlangan suhbatlar brauzer xotirasida saqlanadi.',
+    ()=>{}
+   );
+   $('modalContent').textContent=
+    'Suhbatlar tarixi ushbu qurilmaning brauzerida saqlanadi.';
+   $('confirmModal').classList.add('hidden');
+   break;
+
+  case 'projects':
+   showModal('Projects','Loyiha nomini kiriting',value=>{
+    addMessage('ai','Loyiha nomi: '+value+
+     '\nLoyiha yaratish uchun alohida loyiha saqlash tizimi kerak.');
+   });
+   break;
+
+  case 'settings':
+   showModal('Sozlamalar','',()=>{
+    document.body.classList.toggle('pink');
+   });
+   $('modalContent').innerHTML=
+    '<p>Interfeys: oqish-pushti</p>'+
+    '<p>Fon: /background.png</p>'+
+    '<p>Logotip: /logo.png</p>';
+   break;
+ }
+}
+
+document.querySelectorAll('[data-action]').forEach(btn=>{
+ btn.onclick=()=>action(btn.dataset.action);
+});
+
+/* VOICE INPUT */
+function startVoice(){
+ const SpeechRecognition=
+  window.SpeechRecognition||window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition){
+  addMessage('ai','Brauzeringiz ovozli yozishni qo‘llab-quvvatlamaydi.');
+  return;
+ }
+
+ const recognition=new SpeechRecognition();
+ recognition.lang='uz-UZ';
+ recognition.interimResults=false;
+
+ recognition.onresult=e=>{
+  q.value=e.results[0][0].transcript;
+ };
+ recognition.onerror=()=>{
+  addMessage('ai','Mikrofon ishlamadi. Ruxsatlarni tekshiring.');
+ };
+ recognition.start();
+}
+
+$('micBtn').onclick=startVoice;
+
+/* VOICE OUTPUT */
+function speak(text){
+ if(!('speechSynthesis' in window)){
+  addMessage('ai','Ovozli javob bu qurilmada mavjud emas.');
+  return;
+ }
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang='uz-UZ';
+ speechSynthesis.speak(utterance);
+}
+
+/* KEYBOARD SHORTCUT */
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  closeSidebar();
+  $('modal').classList.remove('show');
+  $('plusMenu').classList.remove('show');
+ }
+});
+
+/* LOAD */
+renderHistory();
 </script>
-</body></html>
+
+</body>
+  </html>
+  
