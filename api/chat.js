@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI + Gemini - xatoni ko'rsatadi
+// api/chat.js - IDROX AI + Gemini - modelni o'zi topadi
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -61,45 +61,66 @@ export default async function handler(req, res) {
   }
   if (contents[0].role !== 'user') contents.shift();
 
-  const models = [
-    'gemini-3.8-flash',
-    'gemini-2.5-flash',
-    'gemini-2.0-flash',
-    'gemini-1.5-flash'
-  ];
+  const KEY = process.env.GEMINI_API_KEY;
 
-  let oxirgiXato = 'Noma’lum xato';
+  // 1. Google dan bor modellar ro'yxatini olamiz
+  let modelNomlari = [];
+  try {
+    const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${KEY}`);
+    const listData = await listRes.json();
+    if (listData.models) {
+      modelNomlari = listData.models
+        .filter(m => m.name.includes('gemini') && m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => m.name.replace('models/', ''));
+      // flash ni birinchi qo'yamiz - u tez va bepul
+      modelNomlari.sort((a, b) => {
+        const aFlash = a.includes('flash') ? 0 : 1;
+        const bFlash = b.includes('flash') ? 0 : 1;
+        return aFlash - bFlash;
+      });
+    }
+  } catch (e) {}
 
-  for (const model of models) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: {
-              parts: [{ text: "Sen IDROX AI san. O'zbek tilida, qisqa va tushunarli javob berasan." }]
-            },
-            contents: contents,
-            generationConfig: { temperature: 0.7, maxOutputTokens: 1000 }
-          })
+  // Agar ro'yxat olinmasa, zaxira nomlar
+  if (modelNomlari.length === 0) {
+    modelNomlari = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  }
+
+  let oxirgiXato = 'Model topilmadi';
+
+  // 2. Har bir modelni navbat bilan urinib ko'ramiz, v1beta va v1 da
+  for (const model of modelNomlari) {
+    for (const version of ['v1beta', 'v1']) {
+      try {
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/${version}/models/${model}:generateContent?key=${KEY}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              system_instruction: {
+                parts: [{ text: "Sen IDROX AI san. O'zbek tilida, qisqa va tushunarli javob berasan." }]
+              },
+              contents: contents,
+              generationConfig: { temperature: 0.7, maxOutputTokens: 1000 }
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          oxirgiXato = model + ' (' + version + '): ' + (data.error?.message || 'xato');
+          continue;
         }
-      );
 
-      const data = await response.json();
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Javob kelmadi';
+        return res.status(200).json({ reply });
 
-      if (!response.ok) {
-        oxirgiXato = model + ': ' + (data.error?.message || 'xato');
+      } catch (e) {
+        oxirgiXato = model + ': ' + e.message;
         continue;
       }
-
-      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Javob kelmadi';
-      return res.status(200).json({ reply });
-
-    } catch (e) {
-      oxirgiXato = model + ': ' + e.message;
-      continue;
     }
   }
 
