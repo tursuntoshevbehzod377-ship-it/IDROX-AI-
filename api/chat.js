@@ -81,6 +81,7 @@ module.exports = async function handler(req, res) {
 
     const openRouterKey = String(process.env.OPENROUTER_API_KEY || "").trim();
     const geminiKey = String(process.env.GEMINI_API_KEY || "").trim();
+    const tavilyKey = String(process.env.TAVILY_API_KEY || "").trim();
 
     if (!openRouterKey && !geminiKey) {
       return res.status(500).json({ error: "API kalit topilmadi" });
@@ -95,26 +96,88 @@ module.exports = async function handler(req, res) {
       weekday: "long"
     });
 
+    const lastQuestion = messages[messages.length - 1]?.content || "";
+    let searchInfo = "";
+
+    // Faqat yangi ma'lumot kerak bo'lganda va maksimal 2.5 soniya ichida qidiradi
+    if (
+      tavilyKey &&
+      /(yangilik|bugun|kecha|ertaga|hozir|kurs|dollar|valyuta|ob-havo|ob havo|narx|konsert|o'yin|natija|news|weather|price)/i.test(
+        lastQuestion
+      )
+    ) {
+      const tCtrl = new AbortController();
+      const tTimer = setTimeout(() => tCtrl.abort(), 2500);
+      try {
+        const tRes = await fetch("https://api.tavily.com/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: tCtrl.signal,
+          body: JSON.stringify({
+            api_key: tavilyKey,
+            query: lastQuestion.slice(0, 180),
+            max_results: 3,
+            include_answer: true
+          })
+        });
+        clearTimeout(tTimer);
+        if (tRes.ok) {
+          const tData = await tRes.json().catch(() => null);
+          const parts = [];
+          if (tData?.answer) parts.push("Xulosa: " + String(tData.answer).trim());
+          if (Array.isArray(tData?.results)) {
+            for (const r of tData.results.slice(0, 3)) {
+              if (r?.title || r?.content) {
+                parts.push("- " + (r.title || "") + ": " + String(r.content || "").slice(0, 200));
+              }
+            }
+          }
+          if (parts.length > 0) {
+            searchInfo = "\n\nInternet ma'lumotlari:\n" + parts.join("\n");
+          }
+        }
+      } catch (e) {
+        clearTimeout(tTimer);
+      }
+    }
+
     const systemPrompt =
-      "Sen IDROX AI san — ko'p tilli, aqlli va aniq yordamchi. " +
-      "Foydalanuvchi qaysi tilda yozsa, o'sha tilda tabiiy va ravon javob ber. " +
-      "Agar foydalanuvchi biror matnni boshqa tilga tarjima qilishni so'rasa (masalan: o'zbekcha, ruscha, inglizcha, turkcha, arabcha yoki boshqa tilga), tarjimani aniq va to'g'ri bajar. " +
-      "Hech qachon ichki fikrlash, tekshiruv ro'yxati (constraints, checked) yoki ortiqcha servis izohlari yozma. " +
+      "Sen IDROX AI san — ko'p tilli, tezkor, aqlli va imlo jihatdan puxta yordamchi. " +
+      "Foydalanuvchi qaysi tilda yozsa, o'sha tilda tabiiy, lo'nda va xatosiz javob ber. " +
+      "Agar tarjima so'ralsa, tarjimani aniq va o'sha tilning imlo qoidalariga rioya qilib bajar. " +
+      "O'zbek tilining ham amaldagi lotin alifbosini (O' o', G' g', Sh sh, Ch ch, Ng ng), ham 2026-yil 21-oktabrdagi O'RQ-1184-son Qonun bilan tasdiqlangan 28 harf va 1 ta tutuq belgisidan iborat yangi alifboni (Ö ö, Ğ ğ, Ş ş, Ç ç; 2027-yil 22-apreldan kuchga kiradi) mukammal bilasan. " +
+      "Foydalanuvchi qaysi alifboda yozsa yoki qaysi alifboda javob so'rasa, o'sha alifboda xatosiz javob ber. " +
+      "So'zlarni o'rtasidan bo'lib tashlama, takror so'zlardan saqlan. " +
+      "Hech qachon ichki fikrlash (constraints, checked) yoki ortiqcha servis izohlari yozma. " +
       "Bugungi sana (Toshkent): " +
       todayUz +
       ". " +
       "Matnda ** yulduzchalarini ishlatma. " +
-      "Qisqa yoki yarim yozilgan savollarni oldingi suhbatga bog'lab tushun va javob ber.";
+      "Qisqa yoki yarim yozilgan savollarni oldingi suhbatga bog'lab tushun." +
+      searchInfo;
+
+    function fixUzbekTypos(text) {
+      return text
+        .replace(/\btashqi\s+ko\s+me'?yori\b/gi, "tashqi ko'rinishi")
+        .replace(/\bko\s+me'?yori\b/gi, "ko'rinishi")
+        .replace(/\bbo'?lgan\s+bo'?lgan\b/gi, "bo'lgan")
+        .replace(/([a-zA-Z0-9\u0400-\u04FF])([.,!?;:])([a-zA-Z0-9\u0400-\u04FF])/g, "$1$2 $3");
+    }
 
     function cleanFinalText(raw) {
       let text = String(raw || "");
       text = text.replace(/^\s*constraints\s*:[\s\S]*?(?=\n\s*\n|$)/i, "");
       text = text
         .split("\n")
-        .filter((line) => !/^\s*\*?\s*(no `.*`|pure uzbek\??|accurate facts\??|checked\.?)\s*$/i.test(line.trim()))
+        .filter(
+          (line) =>
+            !/^\s*\*?\s*(no `.*`|pure uzbek\??|accurate facts\??|checked\.?)\s*$/i.test(line.trim())
+        )
         .join("\n");
+      text = fixUzbekTypos(text);
       return text
         .replace(/\*\*/g, "")
+        .replace(/[ \t]{2,}/g, " ")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
     }
@@ -143,7 +206,7 @@ module.exports = async function handler(req, res) {
       const gModels = ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
       for (const model of gModels) {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 9000);
+        const timer = setTimeout(() => ctrl.abort(), 6000);
         try {
           const r = await fetch(
             "https://generativelanguage.googleapis.com/v1beta/models/" +
@@ -158,8 +221,8 @@ module.exports = async function handler(req, res) {
                 system_instruction: { parts: [{ text: systemPrompt }] },
                 contents: gContents,
                 generationConfig: {
-                  temperature: 0.35,
-                  maxOutputTokens: 900,
+                  temperature: 0.25,
+                  maxOutputTokens: 750,
                   thinkingConfig: { thinkingBudget: 0 }
                 }
               })
@@ -195,7 +258,7 @@ module.exports = async function handler(req, res) {
       ];
       for (const model of models) {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 9000);
+        const timer = setTimeout(() => ctrl.abort(), 6000);
         try {
           const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
             method: "POST",
@@ -209,8 +272,8 @@ module.exports = async function handler(req, res) {
             body: JSON.stringify({
               model,
               messages: [{ role: "system", content: systemPrompt }, ...messages],
-              temperature: 0.35,
-              max_tokens: 900
+              temperature: 0.25,
+              max_tokens: 750
             })
           });
           clearTimeout(timer);
@@ -235,4 +298,4 @@ module.exports = async function handler(req, res) {
     });
   }
 };
-      
+    
