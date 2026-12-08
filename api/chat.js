@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI + OpenRouter BEPUL
+// api/chat.js - IDROX AI + OpenRouter BEPUL - avtomatik zaxira model bilan
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -23,54 +23,57 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'OPENROUTER_API_KEY Vercel da qo‘yilmagan' });
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 50000);
+  // BEPUL modellar ro'yxati - bittasi ishlamasa keyingisi urinadi
+  const models = [
+    'deepseek/deepseek-chat-v3-0324:free',
+    'qwen/qwen3-235b-a22b:free',
+    'google/gemma-3-27b-it:free',
+    'meta-llama/llama-3.3-70b-instruct:free'
+  ];
 
-  try {
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-        'HTTP-Referer': 'https://idro-ai.vercel.app',
-        'X-Title': 'IDROX AI'
-      },
-      body: JSON.stringify({
-        model: 'meta-llama/llama-3.1-8b-instruct:free',
-        messages: [
-          { role: 'system', content: "Sen IDROX AI san. O'zbek tilida, qisqa va tushunarli javob berasan." },
-          ...messages
-        ],
-        temperature: 0.7,
-        max_tokens: 1000,
-        stream: false
-      }),
-      signal: controller.signal
-    });
+  for (const model of models) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 40000);
 
-    clearTimeout(timeout);
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      return res.status(response.status).json({
-        error: data.error?.message || 'OpenRouter xatosi'
+      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+          'HTTP-Referer': 'https://idro-ai.vercel.app',
+          'X-Title': 'IDROX AI'
+        },
+        body: JSON.stringify({
+          model: model,
+          messages: [
+            { role: 'system', content: "Sen IDROX AI san. O'zbek tilida, qisqa va tushunarli javob berasan." },
+            ...messages
+          ],
+          temperature: 0.7,
+          max_tokens: 1000
+        }),
+        signal: controller.signal
       });
+
+      clearTimeout(timeout);
+      const data = await response.json();
+
+      // Agar bu model bepul emas yoki band bo'lsa - keyingi modelga o't
+      if (!response.ok) {
+        console.log(model + ' ishlamadi, keyingisi...');
+        continue;
+      }
+
+      const reply = data.choices?.[0]?.message?.content || 'Javob kelmadi';
+      return res.status(200).json({ reply });
+
+    } catch (e) {
+      // Timeout bo'lsa ham keyingi modelga o't
+      continue;
     }
-
-    const reply = data.choices?.[0]?.message?.content || 'Javob kelmadi';
-
-    return res.status(200).json({ reply });
-
-  } catch (error) {
-    clearTimeout(timeout);
-
-    if (error.name === 'AbortError') {
-      return res.status(504).json({
-        error: 'AI javobi kechikdi, iltimos qayta urinib ko‘ring'
-      });
-    }
-
-    return res.status(500).json({ error: error.message });
   }
+
+  // Hamma model ishlamasa
+  return res.status(503).json({ error: 'Hozir bepul modellar band, 1 daqiqadan keyin qayta urinib ko‘ring' });
 }
