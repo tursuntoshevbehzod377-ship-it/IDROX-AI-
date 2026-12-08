@@ -148,7 +148,7 @@ module.exports = async function handler(req, res) {
     }
 
     const codingInstruction = isCodingRequest
-      ? " Dasturlash rejimi: to'liq, ishlaydigan, o'rtasidan kesilmagan va xatosiz kod yoz. Kodni ```til_nomi va ``` bloklari ichida ber. Tushuntirishni oddiy va tushunarli o'zbek tilida yoz."
+      ? " Dasturlash rejimi: to'liq, ishlaydigan, o'rtasidan kesilmagan va xatosiz kod yoz. Kodni ```til_nomi va ``` bloklari ichida ber. Tushuntirishni oddiy, aniq va tushunarli o'zbek tilida yoz."
       : "";
 
     const systemPrompt =
@@ -156,7 +156,7 @@ module.exports = async function handler(req, res) {
       "Foydalanuvchi qaysi tilda yozsa, o'sha tilda tabiiy, ravon va tushunarli javob ber. " +
       "O'zbek tilida yozganda so'zlarni buzma, o'ylab topilgan yoki ma'nosiz so'zlar ishlatma. " +
       "Ham amaldagi lotin alifbosini (O' o', G' g', Sh sh, Ch ch), ham 2026-yil 21-oktabrdagi O'RQ-1184-son Qonun bilan tasdiqlangan yangi alifboni (Ö ö, Ğ ğ, Ş ş, Ç ç) bilasan. " +
-      "Ichki fikrlash (constraints, checked) yozma. " +
+      "Hech qachon ichki fikrlash (constraints, checked) yozma. " +
       "Bugungi sana (Toshkent): " +
       todayUz +
       ". " +
@@ -201,7 +201,7 @@ module.exports = async function handler(req, res) {
         role: m.role === "assistant" ? "model" : "user",
         parts: [{ text: m.content }]
       }));
-      const gModels = ["gemini-2.5-flash", "gemini-2.0-flash"];
+      const gModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
       for (const model of gModels) {
         const ctrl = new AbortController();
@@ -222,7 +222,8 @@ module.exports = async function handler(req, res) {
               contents: gContents,
               generationConfig: {
                 temperature: isCodingRequest ? 0.2 : 0.25,
-                maxOutputTokens: maxTokens
+                maxOutputTokens: maxTokens,
+                thinkingConfig: { thinkingBudget: 0 }
               }
             })
           });
@@ -290,4 +291,4 @@ module.exports = async function handler(req, res) {
     });
   }
 };
-          
+    
