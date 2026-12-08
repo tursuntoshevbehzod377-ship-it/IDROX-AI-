@@ -98,9 +98,8 @@ module.exports = async function handler(req, res) {
 
     const lastQuestion = messages[messages.length - 1]?.content || "";
 
-    // Foydalanuvchi kod yozishni so'raganini aniqlaymiz
     const isCodingRequest =
-      /(kod|code|html|css|javascript|\bjs\b|python|php|bot|sayt|skript|script|react|node|api|dastur|funksiya|function|sql|json|vercel|firebase|tuzib ber|yozib ber)/i.test(
+      /(kod|code|html|css|javascript|\bjs\b|python|php|bot|sayt|skript|script|react|node|api|dastur|funksiya|function|sql|json|vercel|firebase|tuzib ber|yozib ber|sun'iy intellekt|ai yarat)/i.test(
         lastQuestion
       );
 
@@ -115,7 +114,8 @@ module.exports = async function handler(req, res) {
       const tCtrl = new AbortController();
       const tTimer = setTimeout(() => tCtrl.abort(), 2500);
       try {
-        const tRes = await fetch("https://api.tavily.com/search", {
+        const tavilyUrl = "https://api.tavily.com/search";
+        const tRes = await fetch(tavilyUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: tCtrl.signal,
@@ -148,7 +148,7 @@ module.exports = async function handler(req, res) {
     }
 
     const codingInstruction = isCodingRequest
-      ? " Dasturlash va kod yozish rejimi faol: to'liq, ishlaydigan, o'rtasidan kesilmagan va xatosiz kod yoz. Kodni har doim ```til_nomi va ``` bloklari ichida ber (masalan: ```html, ```javascript, ```python). Qisqa izoh yoz, ortiqcha gap bilan kodni qisqartirma."
+      ? " Dasturlash va kod yozish rejimi faol: to'liq, ishlaydigan, o'rtasidan kesilmagan va xatosiz kod yoz. Kodni har doim ```til_nomi va ``` bloklari ichida ber (masalan: ```python, ```javascript, ```html). Qisqa tushuntirish va tayyor kod ber."
       : "";
 
     const systemPrompt =
@@ -185,11 +185,10 @@ module.exports = async function handler(req, res) {
         )
         .join("\n");
 
-      // Kod bloklarini (```...```) buzmasdan, faqat oddiy matn qismini tozalaymiz
       const parts = text.split(/(```[\s\S]*?```)/g);
       const cleanedParts = parts.map((part, idx) => {
         if (idx % 2 === 1) {
-          return part; // Kod bloki o'z holicha (indentatsiyasi bilan) saqlanadi
+          return part;
         }
         return fixUzbekTypos(part)
           .replace(/\*\*/g, "")
@@ -218,41 +217,39 @@ module.exports = async function handler(req, res) {
 
     const errors = [];
     const maxTokens = isCodingRequest ? 3500 : 800;
-    const timeoutMs = isCodingRequest ? 14000 : 6500;
+    const timeoutMs = isCodingRequest ? 15000 : 7000;
 
     if (geminiKey) {
       const gContents = messages.map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
         parts: [{ text: m.content }]
       }));
-      const gModels = isCodingRequest
-        ? ["gemini-3.6-flash", "gemini-3.5-flash-lite"]
-        : ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
+      const gModels = ["gemini-2.5-flash", "gemini-2.0-flash"];
 
       for (const model of gModels) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), timeoutMs);
         try {
-          const r = await fetch(
+          const geminiUrl =
             "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" +
-              model +
-              ":generateContent?key=" +
-              geminiKey,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              signal: ctrl.signal,
-              body: JSON.stringify({
-                system_instruction: { parts: [{ text: systemPrompt }] },
-                contents: gContents,
-                generationConfig: {
-                  temperature: isCodingRequest ? 0.2 : 0.25,
-                  maxOutputTokens: maxTokens,
-                  thinkingConfig: { thinkingBudget: 0 }
-                }
-              })
-            }
-          );
+            model +
+            ":generateContent?key=" +
+            geminiKey;
+
+          const r = await fetch(geminiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: ctrl.signal,
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: systemPrompt }] },
+              contents: gContents,
+              generationConfig: {
+                temperature: isCodingRequest ? 0.2 : 0.25,
+                maxOutputTokens: maxTokens,
+                thinkingConfig: { thinkingBudget: 0 }
+              }
+            })
+          });
           clearTimeout(timer);
           const j = await r.json().catch(() => null);
           if (r.ok) {
@@ -276,6 +273,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (openRouterKey) {
+      const orUrl = "[https://openrouter.ai/api/v1/chat/completions](https://openrouter.ai/api/v1/chat/completions)";
       const models = [
         "google/gemma-3-27b-it:free",
         "meta-llama/llama-3.3-70b-instruct:free",
@@ -285,7 +283,7 @@ module.exports = async function handler(req, res) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), timeoutMs);
         try {
-          const r = await fetch("[https://openrouter.ai/api/v1/chat/completions](https://openrouter.ai/api/v1/chat/completions)", {
+          const r = await fetch(orUrl, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -323,4 +321,4 @@ module.exports = async function handler(req, res) {
     });
   }
 };
-        
+    
