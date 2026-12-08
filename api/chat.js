@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI (Yarim va qisqa savollarni ham tushunadigan versiya)
+// api/chat.js - IDROX AI (Aqlli sana va 2 bosqichli qidiruv bilan)
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -67,9 +67,31 @@ export default async function handler(req, res) {
       cleanMessages.shift();
     }
 
-    const oxirgiSavol = cleanMessages[cleanMessages.length - 1]?.content || '';
+    // Toshkent vaqti bilan bugungi va kechagi aniq sanalar
+    const hozir = new Date();
+    const kechaVaqt = new Date(hozir.getTime() - 24 * 60 * 60 * 1000);
 
-    // Oldingi foydalanuvchi savollarini kontekst sifatida olamiz
+    const bugungiSana = hozir.toLocaleDateString('uz-UZ', {
+      timeZone: 'Asia/Tashkent',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'long'
+    });
+
+    const kechagiSana = kechaVaqt.toLocaleDateString('uz-UZ', {
+      timeZone: 'Asia/Tashkent',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+
+    const hozirgiYil = hozir.toLocaleDateString('en-US', {
+      timeZone: 'Asia/Tashkent',
+      year: 'numeric'
+    });
+
+    const oxirgiSavol = cleanMessages[cleanMessages.length - 1]?.content || '';
     const oldingiUserSavollar = cleanMessages
       .slice(0, -1)
       .filter((m) => m.role === 'user')
@@ -78,76 +100,80 @@ export default async function handler(req, res) {
       .join(' ')
       .slice(0, 120);
 
-    // Yarim yoki qisqa xabar (masalan 4 ta so'zdan kam) bo'lsa ham qidiruvni tekshiramiz
+    // "kecha" va "bugun" so'zlarini aniq sanaga aylantiramiz
+    let boyitilganSavol = oxirgiSavol
+      .replace(/\bkecha\b/gi, kechagiSana)
+      .replace(/\bbugun\b/gi, bugungiSana);
+
     const sozSoni = oxirgiSavol.split(/\s+/).filter(Boolean).length;
-    const yarimSavolmi = sozSoni <= 4;
+    if (sozSoni <= 5 && oldingiUserSavollar) {
+      boyitilganSavol = `${oldingiUserSavollar} ${boyitilganSavol}`.trim();
+    }
+
+    // Tavily qidiruv funksiyasi
+    async function tavilyQidir(sorov) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+      try {
+        const resT = await fetch('https://api.tavily.com/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            api_key: tavilyKey,
+            query: sorov.slice(0, 220),
+            max_results: 4,
+            include_answer: true
+          })
+        });
+        clearTimeout(timer);
+        if (!resT.ok) return [];
+        const dataT = await resT.json().catch(() => ({}));
+        const natijalar = [];
+        if (typeof dataT?.answer === 'string' && dataT.answer.trim()) {
+          natijalar.push(`Xulosa: ${dataT.answer.trim()}`);
+        }
+        const list = Array.isArray(dataT?.results) ? dataT.results : [];
+        for (const r of list.slice(0, 3)) {
+          const title = (r?.title || '').trim();
+          const content = (r?.content || '').trim().slice(0, 240);
+          if (title || content) {
+            natijalar.push(`- ${title}: ${content}`);
+          }
+        }
+        return natijalar;
+      } catch {
+        clearTimeout(timer);
+        return [];
+      }
+    }
 
     let qidiruvBloki = '';
     const qidiruvKerakmi =
       /(internet|qidir|yangilik|bugun|kecha|ertaga|hozir|yaqinda|qo‘shiq|qoshiq|konsert|chiqdi|valyuta|dollar|kurs|narx|ob-havo|ob havo|manba|qachon|qayer|kim)/i.test(
         oxirgiSavol
-      ) ||
-      (yarimSavolmi && oldingiUserSavollar.length > 0);
+      ) || sozSoni <= 5;
 
     if (tavilyKey && qidiruvKerakmi) {
-      const qidiruvSorovi =
-        yarimSavolmi && oldingiUserSavollar
-          ? `${oldingiUserSavollar} ${oxirgiSavol}`.trim().slice(0, 220)
-          : oxirgiSavol.slice(0, 220);
+      let topilganlar = await tavilyQidir(boyitilganSavol);
 
-      const tController = new AbortController();
-      const tTimer = setTimeout(() => tController.abort(), 4500);
-      try {
-        const tRes = await fetch('https://api.tavily.com/search', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: tController.signal,
-          body: JSON.stringify({
-            api_key: tavilyKey,
-            query: qidiruvSorovi,
-            max_results: 4,
-            include_answer: true
-          })
-        });
-        clearTimeout(tTimer);
-        if (tRes.ok) {
-          const tData = await tRes.json().catch(() => ({}));
-          const results = Array.isArray(tData?.results) ? tData.results : [];
-          const qisqaXulosa = typeof tData?.answer === 'string' ? tData.answer.trim() : '';
+      // Agar aniq sana bilan topilmasa, shu mavzuning eng yangi (joriy yilgi) ma'lumotini qidiramiz
+      if (topilganlar.length === 0) {
+        const umumiySorov = `${oldingiUserSavollar || oxirgiSavol} ${hozirgiYil} yangi`.trim();
+        topilganlar = await tavilyQidir(umumiySorov);
+      }
 
-          const bandlar = [];
-          if (qisqaXulosa) bandlar.push(`Qisqa xulosa: ${qisqaXulosa}`);
-          for (const r of results.slice(0, 3)) {
-            const sarlavha = (r?.title || '').trim();
-            const mazmun = (r?.content || '').trim().slice(0, 250);
-            const manzil = (r?.url || '').trim();
-            if (sarlavha || mazmun) {
-              bandlar.push(`- ${sarlavha}: ${mazmun}${manzil ? ` (${manzil})` : ''}`);
-            }
-          }
-
-          if (bandlar.length > 0) {
-            qidiruvBloki = `\n\nQidiruv ma'lumotlari (shu faktlarga tayaning, soxta havola yoki sayt nomini o'ylab topmang):\n${bandlar.join('\n')}`;
-          }
-        }
-      } catch {
-        clearTimeout(tTimer);
+      if (topilganlar.length > 0) {
+        qidiruvBloki = `\n\nInternetdan olingan ma'lumotlar:\n${topilganlar.join('\n')}`;
       }
     }
 
-    const bugungiSana = new Date().toLocaleDateString('uz-UZ', {
-      timeZone: 'Asia/Tashkent',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      weekday: 'long'
-    });
-
     const systemPrompt = [
-      'Sen IDROX AI san — aqlli, fahmli va tabiiy suhbatlashadigan yordamchi.',
-      "Savollarga o'zbek tilida, aniq, mantiqli va to'liq javob ber.",
-      "Agar foydalanuvchi gapni yarim qoldirgan yoki 1-3 ta so'z bilan qisqa yozgan bo'lsa: avval oldingi suhbat mavzusiga bog'lab ma'nosini tushun va to'liq javob ber; agar oldingi mavzu bo'lmasa, eng ehtimoliy ma'nosiga javob berib, oxirida qisqa aniqlashtirib qo'y.",
-      `Bugungi sana (Toshkent vaqti bilan): ${bugungiSana}.`,
+      'Sen IDROX AI san — aqlli, fahmli va aniq javob beruvchi yordamchi.',
+      `Bugungi sana (Toshkent vaqti bilan): ${bugungiSana}. Kechagi sana: ${kechagiSana}.`,
+      "Savollarga o'zbek tilida, aniq, tartibli va foydali javob ber.",
+      "Hech qachon 'real vaqt ma'lumotlariga ega emasman' yoki 'kuzatib bora olmayman' deb yozma.",
+      "Agar aniq bir sana bo'yicha ma'lumot topilmasa: 1) Shu sanada aniq ma'lumot qayd etilmaganini qisqa ayt; 2) O'sha mavzu yoki shaxs bo'yicha eng so'nggi ma'lumotlarni keltir; 3) Aniqroq topish uchun qaysi qo'shimcha ma'lumot (joy, tadbir yoki manba) kerakligini so'ra.",
       'Javobda ** kabi yulduzchalar ishlatma.',
       qidiruvBloki
     ]
@@ -194,7 +220,7 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             model: 'openrouter/free',
             messages: [{ role: 'system', content: systemPrompt }, ...cleanMessages],
-            temperature: 0.4,
+            temperature: 0.35,
             max_tokens: 900
           })
         });
@@ -231,7 +257,7 @@ export default async function handler(req, res) {
             body: JSON.stringify({
               system_instruction: { parts: [{ text: systemPrompt }] },
               contents: geminiContents,
-              generationConfig: { temperature: 0.4, maxOutputTokens: 900 }
+              generationConfig: { temperature: 0.35, maxOutputTokens: 900 }
             })
           }
         );
@@ -261,5 +287,4 @@ export default async function handler(req, res) {
       error: err?.message || 'Ichki server xatosi'
     });
   }
-  }
-                     
+          }
