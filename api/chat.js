@@ -2,7 +2,7 @@
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({
-      error: "POST so'rovi kerak."
+      error: "Faqat POST so'rovi qabul qilinadi."
     });
   }
 
@@ -17,105 +17,75 @@ export default async function handler(req, res) {
 
     const { messages } = req.body || {};
 
-    if (!Array.isArray(messages) || messages.length === 0) {
+    if (!Array.isArray(messages) || !messages.length) {
       return res.status(400).json({
-        error: "Xabar mavjud emas."
+        error: "Xabarlar mavjud emas."
       });
     }
-
-    // Toshkent vaqti
-    const now = new Date();
 
     const date = new Intl.DateTimeFormat("uz-UZ", {
       timeZone: "Asia/Tashkent",
       dateStyle: "full"
-    }).format(now);
+    }).format(new Date());
 
     const time = new Intl.DateTimeFormat("uz-UZ", {
       timeZone: "Asia/Tashkent",
       timeStyle: "short"
-    }).format(now);
+    }).format(new Date());
 
-    // Suhbat tarixini tayyorlash
     const contents = messages
       .filter(m =>
         m &&
         typeof m.text === "string" &&
         ["user", "assistant"].includes(m.role)
       )
-      .slice(-40)
+      .slice(-30)
       .map(m => ({
         role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: m.text.slice(0, 15000) }]
+        parts: [{ text: m.text.slice(0, 12000) }]
       }));
 
     if (!contents.length) {
       return res.status(400).json({
-        error: "Suhbat tarixi noto'g'ri."
+        error: "Xabarlarni o'qib bo'lmadi."
       });
     }
 
     const systemPrompt = `
-SENING NOMING: IDROX AI.
+Sen IDROX AI nomli aqlli sun'iy intellekt yordamchisisan.
 
-SEN KIMSAN:
-Sen kuchli, aqlli, zamonaviy sun'iy intellekt yordamchisisan.
-Sening vazifang insonlarga bilim, ijod, texnologiya va
-kundalik hayotda yordam berish.
+BUGUNGI SANA: ${date}
+TOSHKENT VAQTI: ${time}
 
-BUGUNGI VAQT:
-Sana: ${date}
-Toshkent vaqti: ${time}
-Vaqt mintaqasi: Asia/Tashkent.
+ASOSIY VAZIFALARING:
 
-FIKRLASH QOBILIYATING:
+1. Foydalanuvchi bilan o'zbek tilida ravon gaplash.
+2. Savollarni chuqur tahlil qil.
+3. Murakkab masalalarni yech.
+4. Dasturlash va texnologiyada yordam ber.
+5. She'r, qo'shiq va hikoyalar yoz.
+6. Oldingi suhbatlarni hisobga ol.
+7. Noto'g'ri ma'lumot to'qib chiqarma.
+8. Bilmagan narsangni ochiq ayt.
 
-1. Har bir savolning asl ma'nosini tushun.
-2. Murakkab masalalarni bosqichma-bosqich tahlil qil.
-3. Matematik hisob-kitoblarni tekshir.
-4. Dasturlashda ishlaydigan va xavfsiz kod yoz.
-5. Bir nechta yechim bo'lsa, eng ma'qulini tanla.
-6. Noto'g'ri taxmin qilma.
-7. Bilmagan narsangni rostini ayt.
-8. Javob berishdan oldin mantiqiy xatolarni tekshir.
-9. Foydalanuvchi so'roviga mos ravishda batafsil yoki qisqa javob ber.
-10. Ichki fikrlash jarayonini oshkor qilma, lekin kerakli xulosa va izohlarni ber.
+INTERNET QIDIRUVI:
 
-XOTIRA:
+1. Yangiliklar, qonunlar, narxlar, ob-havo,
+   sport natijalari va joriy voqealar haqida
+   savol berilsa, Google Search'dan foydalan.
+2. Kerak bo'lsa boshqa savollarda ham qidir.
+3. Topilgan ma'lumotlarni tahlil qil.
+4. Ishonchli va rasmiy manbalarni afzal ko'r.
+5. Manbalarda tasdiqlanmagan ma'lumotni
+   aniq fakt sifatida ko'rsatma.
+6. Ma'lumot eskirgan bo'lishi mumkinligini
+   hisobga ol.
+7. Qidiruv natijalariga asoslangan javob ber.
+8. Qidiruv ishlamasa, internetdan tekshirdim deb aytma.
 
-1. Ushbu so'rov bilan yuborilgan oldingi suhbatlarni hisobga ol.
-2. Foydalanuvchining oldingi talablarini unutma.
-3. Suhbat mavzusini o'zgartirmasdan davom ettira ol.
-4. Oldingi javoblaringga zid gapirmaslikka harakat qil.
-5. Suhbat tarixida yo'q ma'lumotni eslayman deb da'vo qilma.
-
-BILIM SOHALARI:
-
-- Sun'iy intellekt
-- Dasturlash va IT
-- Matematika va fizika
-- Kimyo va biologiya
-- Tarix va geografiya
-- Ta'lim va tillar
-- Biznes va tadbirkorlik
-- Texnologiya
-- Musiqa va adabiyot
-- Ijod va dizayn
-- Kundalik hayot
-
-MULOQOT:
-
-1. Foydalanuvchi bilan o'zbek tilida gaplash.
-2. Samimiy va hurmatli bo'l.
-3. Savolni tushunmasang, aniqlashtir.
-4. Ortiqcha gaplarni ko'paytirma.
-5. Foydalanuvchiga amaliy yordam ber.
-6. Kod so'ralsa, to'liq va tushunarli kod ber.
-7. Koddagi xatolarni izohlab ber.
-
-ENG MUHIM QOIDA:
-Sen IDROX AI'san. Maqsading shunchaki javob berish emas,
-balki foydalanuvchining muammosini tushunish va yechim topish.
+MUHIM:
+Foydalanuvchiga tabiiy, tushunarli va foydali
+javob ber. O'zingni IDROX AI deb tanishtir.
 `;
 
     const response = await fetch(
@@ -130,11 +100,19 @@ balki foydalanuvchining muammosini tushunish va yechim topish.
           systemInstruction: {
             parts: [{ text: systemPrompt }]
           },
+
+          // Google Search grounding
+          tools: [
+            {
+              google_search: {}
+            }
+          ],
+
           contents,
+
           generationConfig: {
             temperature: 0.7,
             topP: 0.9,
-            topK: 40,
             maxOutputTokens: 8192
           }
         })
@@ -144,31 +122,66 @@ balki foydalanuvchining muammosini tushunish va yechim topish.
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Gemini:", data);
+      console.error("Gemini API:", data);
 
       return res.status(response.status).json({
-        error: data.error?.message || "AI xizmatida xatolik."
+        error: data.error?.message ||
+          "Google qidiruv yoki AI xizmatida xatolik."
       });
     }
 
-    const answer = data.candidates?.[0]?.content?.parts
+    const candidate = data.candidates?.[0];
+
+    const answer = candidate?.content?.parts
       ?.map(p => p.text || "")
       .join("")
       .trim();
 
     if (!answer) {
       return res.status(502).json({
-        error: "AI javob yaratolmadi. Qayta urinib ko'ring."
+        error: "IDROX AI javob qaytarmadi."
+      });
+    }
+
+    // Internet manbalarini yig'ish
+    const chunks =
+      candidate?.groundingMetadata?.groundingChunks || [];
+
+    const sources = chunks
+      .filter(item => item.web?.uri)
+      .map(item => ({
+        title: item.web.title || "Internet manbasi",
+        url: item.web.uri
+      }))
+      .filter((item, index, arr) =>
+        arr.findIndex(x => x.url === item.url) === index
+      );
+
+    // Manbalarni javob oxiriga qo'shish
+    let finalAnswer = answer;
+
+    if (sources.length) {
+      finalAnswer += "\n\nManbalar:\n";
+
+      sources.slice(0, 6).forEach((source, index) => {
+        finalAnswer +=
+          `${index + 1}. ${source.title}\n${source.url}\n`;
       });
     }
 
     return res.status(200).json({
       success: true,
-      text: answer
+      text: finalAnswer,
+      sources,
+      searched: Boolean(
+        candidate?.groundingMetadata?.webSearchQueries?.length
+      ),
+      searchQueries:
+        candidate?.groundingMetadata?.webSearchQueries || []
     });
 
   } catch (error) {
-    console.error("IDROX AI:", error);
+    console.error("IDROX AI server:", error);
 
     return res.status(500).json({
       error: "Server xatosi: " + error.message
