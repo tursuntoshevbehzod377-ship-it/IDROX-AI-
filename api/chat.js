@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI (yuklama ko'p bo'lganda zaxira modelga o'tuvchi versiya)
+// api/chat.js - IDROX AI + Google Search Grounding
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -67,19 +67,13 @@ export default async function handler(req, res) {
   });
 
   const KEY = process.env.GEMINI_API_KEY;
-
-  // Birinchisi band bo'lsa (high demand), darhol keyingisiga o'tadi
-  const modellar = [
-    'gemini-3.5-flash-lite',
-    'gemini-3.6-flash',
-    'gemini-3.8-flash'
-  ];
+  const modellar = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
 
   let oxirgiXato = 'Server band';
 
   for (const model of modellar) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
+    const timer = setTimeout(() => controller.abort(), 12000);
 
     try {
       const response = await fetch(
@@ -92,14 +86,15 @@ export default async function handler(req, res) {
             system_instruction: {
               parts: [
                 {
-                  text: `Sen IDROX AI san. O'zbek tilida, qisqa va tushunarli javob berasan. Bugungi sana (Toshkent vaqti bilan): ${bugungiSana}. Matnda ** kabi yulduzchalarni ishlatma.`
+                  text: `Sen IDROX AI san. O'zbek tilida, aniq va tushunarli javob berasan. Bugungi sana (Toshkent vaqti bilan): ${bugungiSana}. Kerak bo'lsa internetdan qidirib yangi ma'lumotlardan foydalan va javob oxirida manbalarni qisqa yoz. Matnda ** kabi yulduzchalarni ishlatma.`
                 }
               ]
             },
+            tools: [{ google_search: {} }],
             contents,
             generationConfig: {
-              temperature: 0.5,
-              maxOutputTokens: 500
+              temperature: 0.4,
+              maxOutputTokens: 700
             }
           })
         }
@@ -110,16 +105,35 @@ export default async function handler(req, res) {
 
       if (!response.ok) {
         oxirgiXato = data?.error?.message || `HTTP ${response.status}`;
-        continue; // Keyingi modelni sinab ko'radi
+        continue;
       }
 
-      const reply =
+      let reply =
         data?.candidates?.[0]?.content?.parts
           ?.map((p) => (typeof p?.text === 'string' ? p.text : ''))
           .join('')
           .trim() || '';
 
       if (!reply) continue;
+
+      // Manbalar (chunks) kelsa, javob oxiriga qo'shamiz
+      const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+      const manbalar = [];
+      for (const c of chunks) {
+        const uri = c?.web?.uri;
+        const title = c?.web?.title || uri;
+        if (uri && !manbalar.some((x) => x.uri === uri)) {
+          manbalar.push({ title, uri });
+        }
+      }
+
+      if (manbalar.length > 0) {
+        const ro‘yxat = manbalar
+          .slice(0, 3)
+          .map((m, i) => `${i + 1}. ${m.title} (${m.uri})`)
+          .join('\n');
+        reply += `\n\nManbalar:\n${ro‘yxat}`;
+      }
 
       return res.status(200).json({
         reply,
@@ -137,6 +151,6 @@ export default async function handler(req, res) {
   }
 
   return res.status(503).json({
-    error: `Server hozir band, 5 soniyadan keyin qayta urinib ko‘ring (${oxirgiXato})`
+    error: `Server hozir band, qayta urinib ko‘ring (${oxirgiXato})`
   });
 }
