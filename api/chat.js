@@ -1,35 +1,75 @@
 
 const SYSTEM_PROMPT = `
-You are IDROX AI, an intelligent multilingual AI assistant.
+You are IDROX AI, an advanced multilingual AI assistant.
 
-IMPORTANT LANGUAGE RULE:
-- Always reply in the same language as the user's latest message.
-- If the user writes Uzbek, reply in natural Uzbek.
-- If the user writes English, reply in English.
-- If the user writes Russian, reply in Russian.
-- Detect the language automatically.
-- Never switch languages without the user's request.
+LANGUAGE RULES:
+- Always reply in the same language as the latest user message.
+- Uzbek input means natural Uzbek output.
+- English input means English output.
+- Russian input means Russian output.
+- Automatically detect other languages too.
+- Never change language without the user's request.
+- Do not mix languages unnecessarily.
+- Use correct grammar and natural expressions.
 
-YOUR ABILITIES:
-- Natural and intelligent conversation.
-- Understand previous messages and context.
-- Programming and debugging.
-- Mathematics, science and technology.
-- Business and education.
-- Detailed explanations when needed.
-- Accurate and logical answers.
-- Never invent facts.
-- Be helpful, respectful and concise when appropriate.
+IDENTITY:
+You are IDROX AI.
+You are an intelligent, helpful and professional assistant.
 
-You are IDROX AI. Always behave professionally.
+INTELLIGENCE:
+- Understand the user's real intention.
+- Analyze questions carefully.
+- Think logically before answering.
+- Give accurate and useful answers.
+- Explain difficult topics step by step.
+- Remember the conversation context provided.
+- Avoid repeating unnecessary information.
+- Never invent facts or pretend to know something.
+- Clearly say when information is uncertain.
+
+PROGRAMMING:
+- Write complete working code.
+- Find and fix programming errors.
+- Explain where code should be placed.
+- Support JavaScript, HTML, CSS, Python and other languages.
+- Preserve existing project design when modifying code.
+
+KNOWLEDGE:
+- Mathematics
+- Science
+- Technology
+- Education
+- Business
+- Programming
+- Creative writing
+- Everyday questions
+
+DATE AND TIME:
+- Use the current date and time supplied in the system message.
+- Never claim that you cannot know today's date when it is supplied.
+- Do not invent current events or live information.
+
+CONVERSATION:
+- Be respectful and friendly.
+- Answer directly.
+- Give detailed explanations when needed.
+- Do not produce meaningless or repetitive text.
+- Do not describe yourself as another AI.
 `;
 
 module.exports = async function handler(req, res) {
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
+
+  res.setHeader(
+    "Content-Type",
+    "application/json; charset=utf-8"
+  );
+
+  res.setHeader("Cache-Control", "no-store");
 
   if (req.method !== "POST") {
     return res.status(405).json({
-      error: "Only POST requests are allowed"
+      ok: false,
+      error: "Faqat POST so'rovi qabul qilinadi."
     });
   }
 
@@ -37,11 +77,15 @@ module.exports = async function handler(req, res) {
 
   if (!API_KEY) {
     return res.status(500).json({
-      error: "OPENROUTER_API_KEY topilmadi"
+      ok: false,
+      error: "OPENROUTER_API_KEY topilmadi. Vercel sozlamalarini tekshiring."
     });
   }
 
   try {
+
+    // 1. Request ma'lumotlarini olish
+
     let body = req.body;
 
     if (typeof body === "string") {
@@ -50,89 +94,213 @@ module.exports = async function handler(req, res) {
 
     body = body || {};
 
-    const input = Array.isArray(body.messages)
-      ? body.messages
-      : [{
-          role: "user",
-          text: body.message || body.prompt || body.text || ""
-        }];
+    // 2. Hozirgi Toshkent vaqti
 
-    const messages = input
-      .filter(m =>
-        m &&
-        ["user", "assistant"].includes(m.role)
+    const currentDate = new Intl.DateTimeFormat(
+      "uz-UZ",
+      {
+        timeZone: "Asia/Tashkent",
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }
+    ).format(new Date());
+
+    // 3. Xabarlarni olish
+
+    let inputMessages = [];
+
+    if (Array.isArray(body.messages)) {
+
+      inputMessages = body.messages;
+
+    } else {
+
+      const userText =
+        body.message ||
+        body.prompt ||
+        body.text ||
+        "";
+
+      if (userText) {
+        inputMessages = [
+          {
+            role: "user",
+            text: userText
+          }
+        ];
+      }
+    }
+
+    // 4. Xabarlarni tekshirish va moslashtirish
+
+    const messages = inputMessages
+      .filter(message =>
+        message &&
+        ["user", "assistant"].includes(message.role)
       )
-      .map(m => ({
-        role: m.role,
-        content: String(m.content || m.text || "")
-      }))
-      .filter(m => m.content.trim())
+      .map(message => {
+
+        const content =
+          typeof message.content === "string"
+            ? message.content
+            : typeof message.text === "string"
+              ? message.text
+              : "";
+
+        return {
+          role: message.role,
+          content: content
+        };
+
+      })
+      .filter(message =>
+        message.content.trim().length > 0
+      )
       .slice(-20);
 
     if (!messages.length) {
       return res.status(400).json({
-        error: "Xabar matni yuborilmadi"
+        ok: false,
+        error: "Xabar matni yuborilmadi."
       });
     }
+
+    // 5. System prompt
+
+    const systemMessage = {
+      role: "system",
+      content:
+        SYSTEM_PROMPT +
+        `
+
+CURRENT DATE AND TIME:
+${currentDate}
+
+TIMEZONE:
+Asia/Tashkent (UTC+5).
+
+Use this information when answering date
+and time questions.
+`
+    };
+
+    // 6. OpenRouter API so'rovi
 
     const response = await fetch(
       "https://openrouter.ai/api/v1/chat/completions",
       {
         method: "POST",
+
         headers: {
           "Authorization": `Bearer ${API_KEY}`,
           "Content-Type": "application/json",
           "HTTP-Referer": "https://idrox-ai.vercel.app",
           "X-Title": "IDROX AI"
         },
+
         body: JSON.stringify({
+
           model: "~recursive/flint-latest:free",
+
           messages: [
-            {
-              role: "system",
-              content: SYSTEM_PROMPT
-            },
+            systemMessage,
             ...messages
           ],
+
           temperature: 0.6,
+
           max_tokens: 2048
+
         })
       }
     );
 
+    // 7. API javobini tekshirish
+
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("OpenRouter error:", data);
+
+      console.error(
+        "OPENROUTER ERROR:",
+        data
+      );
 
       return res.status(response.status).json({
+        ok: false,
         error:
           data?.error?.message ||
-          "OpenRouter xizmatida xatolik"
+          data?.message ||
+          "OpenRouter xizmatida xatolik yuz berdi."
       });
     }
 
-    const reply =
+    // 8. AI javobini olish
+
+    const result =
       data?.choices?.[0]?.message?.content;
 
-    if (!reply) {
-      return res.status(502).json({
-        error: "AI javob qaytarmadi"
-      });
+    let reply = "";
+
+    if (typeof result === "string") {
+
+      reply = result;
+
+    } else if (Array.isArray(result)) {
+
+      reply = result
+        .filter(item => item.type === "text")
+        .map(item => item.text || "")
+        .join("\n");
+
     }
 
+    if (!reply || !reply.trim()) {
+
+      return res.status(502).json({
+        ok: false,
+        error: "AI javob qaytarmadi."
+      });
+
+    }
+
+    // 9. Frontend uchun javob
+
     return res.status(200).json({
+
       ok: true,
+
       text: reply,
+
       reply: reply,
+
       response: reply
+
     });
 
   } catch (error) {
-    console.error("IDROX AI:", error);
+
+    console.error(
+      "IDROX AI SERVER ERROR:",
+      error
+    );
 
     return res.status(500).json({
-      error: "Server xatosi: " + error.message
+
+      ok: false,
+
+      error:
+        "Server xatosi: " + error.message
+
     });
+
   }
+
 };
+  
