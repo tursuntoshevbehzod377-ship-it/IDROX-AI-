@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI + Gemini - frontend bilan 100% mos
+// api/chat.js - IDROX AI + Gemini - TEZ, bitta model
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
   }
 
   const contents = [];
-  for (const m of messages.slice(-10)) {
+  for (const m of messages.slice(-6)) {
     const text = matnniOl(m).trim();
     if (!text) continue;
     if (m.role === 'system') continue;
@@ -63,76 +63,56 @@ export default async function handler(req, res) {
 
   const KEY = process.env.GEMINI_API_KEY;
 
-  let modelNomlari = [];
-  try {
-    const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${KEY}`);
-    const listData = await listRes.json();
-    if (listData.models) {
-      modelNomlari = listData.models
-        .filter(m => m.name.includes('gemini') && m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
-        .map(m => m.name.replace('models/', ''));
-      modelNomlari.sort((a, b) => {
-        const aFlash = a.includes('flash') ? 0 : 1;
-        const bFlash = b.includes('flash') ? 0 : 1;
-        return aFlash - bFlash;
-      });
-    }
-  } catch (e) {}
+  // Faqat 2 ta urinish - ko'p urinish = qotib qolish
+  const urinishlar = [
+    { model: 'gemini-2.5-flash', version: 'v1beta' },
+    { model: 'gemini-2.0-flash', version: 'v1beta' }
+  ];
 
-  if (modelNomlari.length === 0) {
-    modelNomlari = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
-  }
+  for (const u of urinishlar) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
 
-  let oxirgiXato = 'Model topilmadi';
-
-  for (const model of modelNomlari) {
-    for (const version of ['v1beta', 'v1']) {
-      try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/${version}/models/${model}:generateContent?key=${KEY}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              system_instruction: {
-                parts: [{ text: "Sen IDROX AI san. O'zbek tilida, qisqa va tushunarli javob berasan." }]
-              },
-              contents: contents,
-              generationConfig: { temperature: 0.7, maxOutputTokens: 1000 }
-            })
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          oxirgiXato = model + ' (' + version + '): ' + (data.error?.message || 'xato');
-          continue;
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/${u.version}/models/${u.model}:generateContent?key=${KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            system_instruction: {
+              parts: [{ text: "Sen IDROX AI san. O'zbek tilida, qisqa va tushunarli javob berasan." }]
+            },
+            contents: contents,
+            generationConfig: { temperature: 0.7, maxOutputTokens: 800 }
+          })
         }
+      );
 
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      clearTimeout(timer);
+      const data = await response.json();
 
-        if (!reply) {
-          oxirgiXato = model + ': Gemini bo‘sh javob qaytardi';
-          continue;
-        }
-
-        // Frontend qaysi shaklni qidirsa ham topadi - hammasini beramiz
-        return res.status(200).json({
-          reply: reply,
-          text: reply,
-          answer: reply,
-          content: reply,
-          message: reply,
-          choices: [{ message: { role: 'assistant', content: reply } }]
-        });
-
-      } catch (e) {
-        oxirgiXato = model + ': ' + e.message;
+      if (!response.ok) {
         continue;
       }
+
+      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!reply) continue;
+
+      return res.status(200).json({
+        reply: reply,
+        text: reply,
+        answer: reply,
+        content: reply,
+        message: reply,
+        choices: [{ message: { role: 'assistant', content: reply } }]
+      });
+
+    } catch (e) {
+      continue;
     }
   }
 
-  return res.status(503).json({ error: oxirgiXato });
+  return res.status(503).json({ error: 'Gemini hozir javob bermadi, qayta urinib ko‘ring' });
 }
