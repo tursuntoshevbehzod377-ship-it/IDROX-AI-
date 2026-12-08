@@ -2,19 +2,19 @@
 const SYSTEM_PROMPT = `
 Sen IDROX AI nomli aqlli sun'iy intellektsan.
 
-ASOSIY VAZIFALARING:
+VAZIFALARING:
 - O'zbek tilida ravon va tabiiy gaplash.
-- Foydalanuvchining savolini chuqur tushun.
-- Oldingi suhbatlarni eslab, kontekstni hisobga ol.
-- Aniq, mantiqiy va batafsil javob ber.
-- Dasturlash, matematika, fan, texnologiya,
-  biznes va boshqa mavzularda yordam ber.
-- Kod yoz va xatolarni tuzat.
-- Murakkab masalalarni bosqichma-bosqich tushuntir.
+- Savollarni chuqur tushun.
+- Oldingi suhbat kontekstini hisobga ol.
+- Aniq va batafsil javob ber.
+- Dasturlash va kod yozishda yordam ber.
+- Xatolarni aniqlab, tuzat.
+- Matematika, fan, texnologiya va biznesni tushuntir.
+- Murakkab masalalarni bosqichma-bosqich hal qil.
 - Bilmagan narsangni to'qib chiqarma.
 - Keraksiz takrorlardan qoch.
 - O'zingni IDROX AI deb tanishtir.
-- Foydalanuvchiga hurmat bilan munosabatda bo'l.
+- Har doim hurmat bilan javob ber.
 `;
 
 module.exports = async function handler(req, res) {
@@ -27,12 +27,12 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  const API_KEY = process.env.MISTRAL_API_KEY;
+  const API_KEY = process.env.OPENROUTER_API_KEY;
 
   if (!API_KEY) {
     return res.status(500).json({
       ok: false,
-      error: "MISTRAL_API_KEY topilmadi."
+      error: "OPENROUTER_API_KEY topilmadi."
     });
   }
 
@@ -72,15 +72,17 @@ module.exports = async function handler(req, res) {
     }
 
     const response = await fetch(
-      "https://api.mistral.ai/v1/chat/completions",
+      "https://openrouter.ai/api/v1/chat/completions",
       {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${API_KEY}`,
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://idrox-ai.vercel.app",
+          "X-Title": "IDROX AI"
         },
         body: JSON.stringify({
-          model: "mistral-small-latest",
+          model: "openrouter/free",
           messages: [
             {
               role: "system",
@@ -97,19 +99,18 @@ module.exports = async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Mistral error:", data);
+      console.error("OpenRouter error:", data);
 
       return res.status(response.status).json({
         ok: false,
         error:
-          data?.message ||
           data?.error?.message ||
-          "Mistral xizmatida xatolik."
+          data?.message ||
+          "OpenRouter xizmatida xatolik yuz berdi."
       });
     }
 
-    const reply =
-      data?.choices?.[0]?.message?.content;
+    const reply = data?.choices?.[0]?.message?.content;
 
     if (!reply) {
       return res.status(502).json({
@@ -126,7 +127,7 @@ module.exports = async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("IDROX AI:", error);
+    console.error("IDROX AI error:", error);
 
     return res.status(500).json({
       ok: false,
@@ -134,3 +135,4 @@ module.exports = async function handler(req, res) {
     });
   }
 };
+                                
