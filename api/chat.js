@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI + Gemini - TEZ, bitta model
+// api/chat.js - IDROX AI + Gemini
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -28,12 +28,14 @@ export default async function handler(req, res) {
     if (typeof m.content === 'string') return m.content;
     if (typeof m.text === 'string') return m.text;
     if (Array.isArray(m.content)) {
-      return m.content.map(p => {
-        if (typeof p === 'string') return p;
-        if (p && typeof p.text === 'string') return p.text;
-        if (p && typeof p.content === 'string') return p.content;
-        return '';
-      }).join(' ');
+      return m.content
+        .map((p) => {
+          if (typeof p === 'string') return p;
+          if (p && typeof p.text === 'string') return p.text;
+          if (p && typeof p.content === 'string') return p.content;
+          return '';
+        })
+        .join(' ');
     }
     if (typeof m.content === 'object' && m.content) {
       if (typeof m.content.text === 'string') return m.content.text;
@@ -63,17 +65,19 @@ export default async function handler(req, res) {
 
   const KEY = process.env.GEMINI_API_KEY;
 
-  // Faqat 2 ta urinish - ko'p urinish = qotib qolish
   const urinishlar = [
-    { model: 'gemini-2.5-flash', version: 'v1beta' },
-    { model: 'gemini-2.0-flash', version: 'v1beta' }
+    { model: 'gemini-3.8-flash', version: 'v1beta' },
+    { model: 'gemini-3.6-flash', version: 'v1beta' },
+    { model: 'gemini-3.5-flash-lite', version: 'v1beta' }
   ];
 
-  for (const u of urinishlar) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
+  let oxirgiXato = 'Noma’lum xato';
 
+  for (const u of urinishlar) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+
+    try {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/${u.version}/models/${u.model}:generateContent?key=${KEY}`,
         {
@@ -82,10 +86,17 @@ export default async function handler(req, res) {
           signal: controller.signal,
           body: JSON.stringify({
             system_instruction: {
-              parts: [{ text: "Sen IDROX AI san. O'zbek tilida, qisqa va tushunarli javob berasan." }]
+              parts: [
+                {
+                  text: "Sen IDROX AI san. O'zbek tilida, qisqa, aniq va tushunarli javob berasan."
+                }
+              ]
             },
             contents: contents,
-            generationConfig: { temperature: 0.7, maxOutputTokens: 800 }
+            generationConfig: {
+              temperature: 0.7,
+              maxOutputTokens: 800
+            }
           })
         }
       );
@@ -94,11 +105,21 @@ export default async function handler(req, res) {
       const data = await response.json();
 
       if (!response.ok) {
+        oxirgiXato = data?.error?.message || `HTTP ${response.status} (${u.model})`;
+        console.error('Gemini API xatosi:', u.model, oxirgiXato);
         continue;
       }
 
-      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      if (!reply) continue;
+      const reply =
+        data?.candidates?.[0]?.content?.parts
+          ?.map((p) => (typeof p?.text === 'string' ? p.text : ''))
+          .join('')
+          .trim() || '';
+
+      if (!reply) {
+        oxirgiXato = `Bo‘sh javob qaytdi (${u.model})`;
+        continue;
+      }
 
       return res.status(200).json({
         reply: reply,
@@ -108,11 +129,18 @@ export default async function handler(req, res) {
         message: reply,
         choices: [{ message: { role: 'assistant', content: reply } }]
       });
-
     } catch (e) {
+      clearTimeout(timer);
+      oxirgiXato =
+        e?.name === 'AbortError'
+          ? `Vaqt tugadi (${u.model})`
+          : e?.message || `Tarmoq xatosi (${u.model})`;
+      console.error('So‘rov xatosi:', u.model, oxirgiXato);
       continue;
     }
   }
 
-  return res.status(503).json({ error: 'Gemini hozir javob bermadi, qayta urinib ko‘ring' });
-}
+  return res.status(503).json({
+    error: `Gemini hozir javob bermadi: ${oxirgiXato}`
+  });
+      }
