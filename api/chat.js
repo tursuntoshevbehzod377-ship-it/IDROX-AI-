@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI + Gemini BEPUL
+// api/chat.js - IDROX AI + Gemini BEPUL - tozalangan versiya
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -23,12 +23,51 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'GEMINI_API_KEY Vercel da qo‘yilmagan' });
   }
 
-  // Faqat oxirgi xabarlarni olamiz
-  const lastMessages = messages.slice(-10);
-  const contents = lastMessages.map(m => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content }]
-  }));
+  // Xabar ichidan faqat matnni olish
+  function matnniOl(m) {
+    if (!m) return '';
+    if (typeof m.content === 'string') return m.content;
+    if (typeof m.text === 'string') return m.text;
+    if (Array.isArray(m.content)) {
+      return m.content.map(p => {
+        if (typeof p === 'string') return p;
+        if (p && typeof p.text === 'string') return p.text;
+        if (p && typeof p.content === 'string') return p.content;
+        return '';
+      }).join(' ');
+    }
+    if (typeof m.content === 'object' && m.content) {
+      if (typeof m.content.text === 'string') return m.content.text;
+      return '';
+    }
+    return '';
+  }
+
+  // Gemini uchun tozalash: bo'shlarni olib tashlash, ketma-ket bir xil rollarni birlashtirish
+  const contents = [];
+  for (const m of messages.slice(-10)) {
+    const text = matnniOl(m).trim();
+    if (!text) continue;
+    if (m.role === 'system') continue;
+
+    const role = m.role === 'assistant' ? 'model' : 'user';
+    const last = contents[contents.length - 1];
+
+    if (last && last.role === role) {
+      last.parts[0].text += '\n' + text;
+    } else {
+      contents.push({ role, parts: [{ text }] });
+    }
+  }
+
+  if (contents.length === 0) {
+    return res.status(400).json({ error: 'Bo‘sh xabar' });
+  }
+
+  // Birinchi xabar user bo'lishi shart
+  if (contents[0].role !== 'user') {
+    contents.shift();
+  }
 
   try {
     const response = await fetch(
@@ -58,7 +97,6 @@ export default async function handler(req, res) {
     }
 
     const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Javob kelmadi';
-
     return res.status(200).json({ reply });
 
   } catch (error) {
