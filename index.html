@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#05070c"><title>IDROX AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05070c;color:#eefaff;font-family:Arial,sans-serif;height:100dvh;display:flex;flex-direction:column}
+header{height:62px;display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid #18313b;background:#080e17}
+header img{width:42px;height:42px;object-fit:contain}header b{letter-spacing:2px;background:linear-gradient(90deg,#37e9f5,#58f5b2,#f04bdc);color:transparent;background-clip:text}
+main{flex:1;overflow:auto;padding:18px 14px 10px}.welcome{text-align:center;margin:7vh auto 24px}.welcome img{width:155px;height:155px;object-fit:contain;filter:drop-shadow(0 0 15px #21dce866)}h1{font-size:27px;margin:12px 0 8px}h1 span{color:#46e9df}.welcome p{color:#92a3b2}
+#messages{max-width:760px;margin:auto;display:flex;flex-direction:column;gap:14px}.msg{padding:12px 15px;border-radius:14px;max-width:88%;white-space:pre-wrap;line-height:1.55;font-size:15px}.user{align-self:flex-end;background:#12333b;border:1px solid #24616a}.ai{align-self:flex-start;background:#101a27;border:1px solid #24394a}
+footer{padding:10px 12px max(12px,env(safe-area-inset-bottom));background:#05070c}.entry{max-width:760px;margin:auto;display:flex;gap:8px;padding:8px;border:1px solid #24505a;border-radius:16px;background:#0b121d}.entry textarea{flex:1;min-width:0;resize:none;max-height:120px;border:0;outline:0;background:transparent;color:white;padding:8px;font-size:15px}.entry button{width:44px;border:0;border-radius:12px;background:linear-gradient(135deg,#31dce9,#53edaa);font-size:22px;color:#061016}.hint{text-align:center;color:#647586;font-size:10px;margin:7px}
+</style>
+</head>
+<body>
+<header><img src="/logo.png" alt="IDROX AI"><b>IDROX AI</b></header>
+<main id="main"><section class="welcome" id="welcome"><img src="/logo.png" alt="IDROX AI logotipi"><h1>Salom! Men <span>IDROX AI</span></h1><p>Sizga qanday yordam bera olaman?</p></section><div id="messages"></div></main>
+<footer><div class="entry"><textarea id="q" rows="1" placeholder="Xabaringizni yozing..."></textarea><button id="send" aria-label="Yuborish">↑</button></div><div class="hint">IDROX AI xato qilishi mumkin. Muhim ma’lumotlarni tekshiring.</div></footer>
+<script>
+const q=document.getElementById('q'), messages=document.getElementById('messages'), main=document.getElementById('main');
+let history=[];
+function add(role,text){const d=document.createElement('div');d.className='msg '+role;d.textContent=text;messages.appendChild(d);main.scrollTop=main.scrollHeight}
+async function send(){const text=q.value.trim();if(!text)return;q.value='';document.getElementById('welcome').style.display='none';add('user',text);history.push({role:'user',text});document.getElementById('send').disabled=true;
+try{const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});const data=await r.json();if(!r.ok)throw Error(data.error||'Server xatosi');add('ai',data.text);history.push({role:'assistant',text:data.text})}
+catch(e){add('ai','Xatolik: '+e.message+'. Vercel sozlamasidagi GEMINI_API_KEY kalitini tekshirish kerak.')}
+finally{document.getElementById('send').disabled=false;q.focus()}}
+document.getElementById('send').onclick=send;q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}})
+</script>
+</body></html>
