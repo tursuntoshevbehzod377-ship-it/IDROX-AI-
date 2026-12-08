@@ -81,7 +81,6 @@ module.exports = async function handler(req, res) {
 
     const openRouterKey = String(process.env.OPENROUTER_API_KEY || "").trim();
     const geminiKey = String(process.env.GEMINI_API_KEY || "").trim();
-    const tavilyKey = String(process.env.TAVILY_API_KEY || "").trim();
 
     if (!openRouterKey && !geminiKey) {
       return res.status(500).json({ error: "API kalit topilmadi" });
@@ -96,56 +95,14 @@ module.exports = async function handler(req, res) {
       weekday: "long"
     });
 
-    const lastQuestion = messages[messages.length - 1]?.content || "";
-    let searchInfo = "";
-
-    if (
-      tavilyKey &&
-      /(yangilik|bugun|kecha|ertaga|hozir|kurs|dollar|ob-havo|ob havo|narx|konsert)/i.test(lastQuestion)
-    ) {
-      const tCtrl = new AbortController();
-      const tTimer = setTimeout(() => tCtrl.abort(), 4000);
-      try {
-        const tRes = await fetch("https://api.tavily.com/search", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: tCtrl.signal,
-          body: JSON.stringify({
-            api_key: tavilyKey,
-            query: lastQuestion.slice(0, 200),
-            max_results: 3,
-            include_answer: true
-          })
-        });
-        clearTimeout(tTimer);
-        if (tRes.ok) {
-          const tData = await tRes.json().catch(() => null);
-          const parts = [];
-          if (tData?.answer) parts.push("Xulosa: " + String(tData.answer).trim());
-          if (Array.isArray(tData?.results)) {
-            for (const r of tData.results.slice(0, 3)) {
-              if (r?.title || r?.content) {
-                parts.push("- " + (r.title || "") + ": " + String(r.content || "").slice(0, 220));
-              }
-            }
-          }
-          if (parts.length > 0) {
-            searchInfo = "\n\nInternet ma'lumotlari:\n" + parts.join("\n");
-          }
-        }
-      } catch (e) {
-        clearTimeout(tTimer);
-      }
-    }
-
     const systemPrompt =
-      "Sen IDROX AI san. O'zbek tilida aniq, tushunarli va to'liq javob ber. " +
+      "Sen IDROX AI san. Faqat sof, tabiiy va grammatik jihatdan to'g'ri o'zbek tilida javob ber. " +
+      "Ma'nosiz so'zlar, aralash tillar yoki noto'g'ri faktlar yozma. " +
       "Bugungi sana (Toshkent): " +
       todayUz +
       ". " +
       "Matnda ** yulduzchalarini ishlatma. " +
-      "Qisqa yoki yarim yozilgan savollarni oldingi suhbatga bog'lab tushun va javob ber." +
-      searchInfo;
+      "Savollarga aniq, lo'nda va tushunarli javob ber. Qisqa yoki yarim savollarni oldingi suhbatga bog'lab tushun.";
 
     function sendOk(raw) {
       const cleaned = String(raw || "").replace(/\*\*/g, "").trim();
@@ -163,45 +120,7 @@ module.exports = async function handler(req, res) {
 
     const errors = [];
 
-    if (openRouterKey) {
-      const models = [
-        "openrouter/free",
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "google/gemma-3-27b-it:free"
-      ];
-      for (const model of models) {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 9000);
-        try {
-          const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: "Bearer " + openRouterKey,
-              "HTTP-Referer": "https://idrox-ai.vercel.app",
-              "X-Title": "IDROX AI"
-            },
-            signal: ctrl.signal,
-            body: JSON.stringify({
-              model,
-              messages: [{ role: "system", content: systemPrompt }, ...messages],
-              temperature: 0.35,
-              max_tokens: 900
-            })
-          });
-          clearTimeout(timer);
-          const j = await r.json().catch(() => null);
-          if (r.ok && sendOk(j?.choices?.[0]?.message?.content)) {
-            return;
-          }
-          errors.push("OR: " + (j?.error?.message || r.status));
-        } catch (e) {
-          clearTimeout(timer);
-          errors.push("OR: " + (e?.name === "AbortError" ? "vaqt tugadi" : e?.message || "xato"));
-        }
-      }
-    }
-
+    // 1. AVVAL GEMINI (o'zbek tilida aniqroq va barqarorroq)
     if (geminiKey) {
       const gContents = messages.map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
@@ -224,7 +143,7 @@ module.exports = async function handler(req, res) {
               body: JSON.stringify({
                 system_instruction: { parts: [{ text: systemPrompt }] },
                 contents: gContents,
-                generationConfig: { temperature: 0.35, maxOutputTokens: 900 }
+                generationConfig: { temperature: 0.3, maxOutputTokens: 900 }
               })
             }
           );
@@ -243,6 +162,46 @@ module.exports = async function handler(req, res) {
         } catch (e) {
           clearTimeout(timer);
           errors.push("Gemini: " + (e?.name === "AbortError" ? "vaqt tugadi" : e?.message || "xato"));
+        }
+      }
+    }
+
+    // 2. KEYIN OPENROUTER (zaxira)
+    if (openRouterKey) {
+      const models = [
+        "google/gemma-3-27b-it:free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "openrouter/free"
+      ];
+      for (const model of models) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 9000);
+        try {
+          const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + openRouterKey,
+              "HTTP-Referer": "https://idrox-ai.vercel.app",
+              "X-Title": "IDROX AI"
+            },
+            signal: ctrl.signal,
+            body: JSON.stringify({
+              model,
+              messages: [{ role: "system", content: systemPrompt }, ...messages],
+              temperature: 0.3,
+              max_tokens: 900
+            })
+          });
+          clearTimeout(timer);
+          const j = await r.json().catch(() => null);
+          if (r.ok && sendOk(j?.choices?.[0]?.message?.content)) {
+            return;
+          }
+          errors.push("OR: " + (j?.error?.message || r.status));
+        } catch (e) {
+          clearTimeout(timer);
+          errors.push("OR: " + (e?.name === "AbortError" ? "vaqt tugadi" : e?.message || "xato"));
         }
       }
     }
