@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI (Aqlli sana va 2 bosqichli qidiruv bilan)
+// api/chat.js - IDROX AI (Bitta oynada barcha savollar: Oddiy + Qidiruv + Kontekst)
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -46,8 +46,9 @@ export default async function handler(req, res) {
       return '';
     }
 
+    // Oxirgi 10 ta xabarni tozalab olamiz (bitta oynada uzoqroq suhbat xotirasi)
     const cleanMessages = [];
-    for (const m of messages.slice(-8)) {
+    for (const m of messages.slice(-10)) {
       const text = matnniOl(m).trim();
       if (!text) continue;
       if (m.role === 'system') continue;
@@ -67,9 +68,10 @@ export default async function handler(req, res) {
       cleanMessages.shift();
     }
 
-    // Toshkent vaqti bilan bugungi va kechagi aniq sanalar
+    // Toshkent vaqti bilan aniq sanalar
     const hozir = new Date();
     const kechaVaqt = new Date(hozir.getTime() - 24 * 60 * 60 * 1000);
+    const ertagaVaqt = new Date(hozir.getTime() + 24 * 60 * 60 * 1000);
 
     const bugungiSana = hozir.toLocaleDateString('uz-UZ', {
       timeZone: 'Asia/Tashkent',
@@ -80,6 +82,13 @@ export default async function handler(req, res) {
     });
 
     const kechagiSana = kechaVaqt.toLocaleDateString('uz-UZ', {
+      timeZone: 'Asia/Tashkent',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+
+    const ertangiSana = ertagaVaqt.toLocaleDateString('uz-UZ', {
       timeZone: 'Asia/Tashkent',
       year: 'numeric',
       month: 'long',
@@ -100,17 +109,13 @@ export default async function handler(req, res) {
       .join(' ')
       .slice(0, 120);
 
-    // "kecha" va "bugun" so'zlarini aniq sanaga aylantiramiz
-    let boyitilganSavol = oxirgiSavol
-      .replace(/\bkecha\b/gi, kechagiSana)
-      .replace(/\bbugun\b/gi, bugungiSana);
+    // Yangi ma'lumot / internet qidiruvi kerakligini aniqlash
+    let qidiruvBloki = '';
+    const qidiruvKerakmi =
+      /(internet|qidir|yangilik|bugun|kecha|ertaga|hozir|yaqinda|konsert|premyera|valyuta|dollar|kurs|narx|ob-havo|ob havo|natija|hisob|o‘yin|oyin|manba)/i.test(
+        oxirgiSavol
+      );
 
-    const sozSoni = oxirgiSavol.split(/\s+/).filter(Boolean).length;
-    if (sozSoni <= 5 && oldingiUserSavollar) {
-      boyitilganSavol = `${oldingiUserSavollar} ${boyitilganSavol}`.trim();
-    }
-
-    // Tavily qidiruv funksiyasi
     async function tavilyQidir(sorov) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 4500);
@@ -148,19 +153,20 @@ export default async function handler(req, res) {
       }
     }
 
-    let qidiruvBloki = '';
-    const qidiruvKerakmi =
-      /(internet|qidir|yangilik|bugun|kecha|ertaga|hozir|yaqinda|qo‘shiq|qoshiq|konsert|chiqdi|valyuta|dollar|kurs|narx|ob-havo|ob havo|manba|qachon|qayer|kim)/i.test(
-        oxirgiSavol
-      ) || sozSoni <= 5;
-
     if (tavilyKey && qidiruvKerakmi) {
-      let topilganlar = await tavilyQidir(boyitilganSavol);
+      let boyitilgan = oxirgiSavol
+        .replace(/\bkecha\b/gi, kechagiSana)
+        .replace(/\bbugun\b/gi, bugungiSana)
+        .replace(/\bertaga\b/gi, ertangiSana);
 
-      // Agar aniq sana bilan topilmasa, shu mavzuning eng yangi (joriy yilgi) ma'lumotini qidiramiz
+      if (oldingiUserSavollar && oxirgiSavol.length < 45) {
+        boyitilgan = `${oldingiUserSavollar} ${boyitilgan}`.trim();
+      }
+
+      let topilganlar = await tavilyQidir(boyitilgan);
       if (topilganlar.length === 0) {
-        const umumiySorov = `${oldingiUserSavollar || oxirgiSavol} ${hozirgiYil} yangi`.trim();
-        topilganlar = await tavilyQidir(umumiySorov);
+        const zaxiraSorov = `${oldingiUserSavollar || oxirgiSavol} ${hozirgiYil}`.trim();
+        topilganlar = await tavilyQidir(zaxiraSorov);
       }
 
       if (topilganlar.length > 0) {
@@ -169,11 +175,11 @@ export default async function handler(req, res) {
     }
 
     const systemPrompt = [
-      'Sen IDROX AI san — aqlli, fahmli va aniq javob beruvchi yordamchi.',
+      'Sen IDROX AI san — aqlli, fahmli va universal yordamchi.',
       `Bugungi sana (Toshkent vaqti bilan): ${bugungiSana}. Kechagi sana: ${kechagiSana}.`,
-      "Savollarga o'zbek tilida, aniq, tartibli va foydali javob ber.",
-      "Hech qachon 'real vaqt ma'lumotlariga ega emasman' yoki 'kuzatib bora olmayman' deb yozma.",
-      "Agar aniq bir sana bo'yicha ma'lumot topilmasa: 1) Shu sanada aniq ma'lumot qayd etilmaganini qisqa ayt; 2) O'sha mavzu yoki shaxs bo'yicha eng so'nggi ma'lumotlarni keltir; 3) Aniqroq topish uchun qaysi qo'shimcha ma'lumot (joy, tadbir yoki manba) kerakligini so'ra.",
+      "Foydalanuvchining har qanday savoliga (ilm-fan, tarix, texnologiya, kundalik hayot, tarjima, matn yozish yoki yangiliklar) o'zbek tilida aniq, mantiqli va to'liq javob ber.",
+      "Agar foydalanuvchi gapni yarim qoldirgan yoki 1-3 ta so'z bilan qisqa yozgan bo'lsa, oldingi suhbat mavzusiga bog'lab ma'nosini tushun va to'liq javob ber; oldingi mavzu bo'lmasa, eng ehtimoliy ma'nosiga javob berib, oxirida qisqa aniqlashtir.",
+      "Hech qachon 'real vaqt ma'lumotlariga ega emasman' yoki 'kuzatib bora olmayman' deb yozma. Agar ma'lum bir sanada aniq fakt topilmasa, buni qisqa aytib, shu mavzu bo'yicha eng so'nggi ma'lumotlarni keltir.",
       'Javobda ** kabi yulduzchalar ishlatma.',
       qidiruvBloki
     ]
@@ -203,88 +209,86 @@ export default async function handler(req, res) {
 
     const xatolar = [];
 
-    // 1. OPENROUTER
+    // 1. OPENROUTER (bepul modellar zanjiri)
     if (openRouterKey) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 11000);
-      try {
-        const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${openRouterKey}`,
-            'HTTP-Referer': 'https://idrox-ai.vercel.app',
-            'X-Title': 'IDROX AI'
-          },
-          signal: controller.signal,
-          body: JSON.stringify({
-            model: 'openrouter/free',
-            messages: [{ role: 'system', content: systemPrompt }, ...cleanMessages],
-            temperature: 0.35,
-            max_tokens: 900
-          })
-        });
-        clearTimeout(timer);
-        const data = await response.json().catch(() => ({}));
-        if (response.ok) {
-          if (javobQaytar(data?.choices?.[0]?.message?.content)) return;
-          xatolar.push('OpenRouter: bo‘sh javob');
-        } else {
-          xatolar.push(`OpenRouter: ${data?.error?.message || data?.message || response.status}`);
+      const orModellar = [
+        'openrouter/free',
+        'meta-llama/llama-3.3-70b-instruct:free',
+        'google/gemma-3-27b-it:free'
+      ];
+
+      for (const model of orModellar) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 9500);
+        try {
+          const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${openRouterKey}`,
+              'HTTP-Referer': 'https://idrox-ai.vercel.app',
+              'X-Title': 'IDROX AI'
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              model,
+              messages: [{ role: 'system', content: systemPrompt }, ...cleanMessages],
+              temperature: 0.35,
+              max_tokens: 950
+            })
+          });
+          clearTimeout(timer);
+          const data = await response.json().catch(() => ({}));
+          if (response.ok) {
+            if (javobQaytar(data?.choices?.[0]?.message?.content)) return;
+          } else {
+            xatolar.push(`OR (${model}): ${data?.error?.message || response.status}`);
+          }
+        } catch (e) {
+          clearTimeout(timer);
+          xatolar.push(`OR (${model}): ${e?.name === 'AbortError' ? 'vaqt tugadi' : e?.message}`);
         }
-      } catch (e) {
-        clearTimeout(timer);
-        xatolar.push(`OpenRouter: ${e?.name === 'AbortError' ? 'vaqt tugadi' : e?.message}`);
       }
     }
 
-    // 2. GEMINI (zaxira)
+    // 2. GEMINI (zaxira modellar)
     if (geminiKey) {
       const geminiContents = cleanMessages.map((m) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
         parts: [{ text: m.content }]
       }));
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 9000);
-      try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${geminiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: systemPrompt }] },
-              contents: geminiContents,
-              generationConfig: { temperature: 0.35, maxOutputTokens: 900 }
-            })
-          }
-        );
-        clearTimeout(timer);
-        const data = await response.json().catch(() => ({}));
-        if (response.ok) {
-          const reply =
-            data?.candidates?.[0]?.content?.parts
-              ?.map((p) => (typeof p?.text === 'string' ? p.text : ''))
-              .join('') || '';
-          if (javobQaytar(reply)) return;
-          xatolar.push('Gemini: bo‘sh javob');
-        } else {
-          xatolar.push(`Gemini: ${data?.error?.message || response.status}`);
-        }
-      } catch (e) {
-        clearTimeout(timer);
-        xatolar.push(`Gemini: ${e?.name === 'AbortError' ? 'vaqt tugadi' : e?.message}`);
-      }
-    }
+      const geminiModellar = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'];
 
-    return res.status(503).json({
-      error: `Javob olinmadi (${xatolar.join(' | ')})`
-    });
-  } catch (err) {
-    return res.status(500).json({
-      error: err?.message || 'Ichki server xatosi'
+      for (const model of geminiModellar) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 9000);
+        try {
+          const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: JSON.stringify({
+                system_instruction: { parts: [{ text: systemPrompt }] },
+                contents: geminiContents,
+                generationConfig: { temperature: 0.35, maxOutputTokens: 950 }
+              })
+            }
+          );
+          clearTimeout(timer);
+          const data = await response.json().catch(() => ({}));
+          if (response.ok) {
+            const reply =
+              data?.candidates?.[0]?.content?.parts
+                ?.map((p) => (typeof p?.text === 'string' ? p.text : ''))
+                .join('') || '';
+            if (javobQaytar(reply)) return;
+          } else {
+            xatolar.push(`Gemini (${model}): ${data?.error?.message || response.status}`);
+            }
+          '
     });
   }
           }
