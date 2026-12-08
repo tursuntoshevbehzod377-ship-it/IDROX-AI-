@@ -1,99 +1,53 @@
 
 export default async function handler(req, res) {
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-
+  // Faqat POST so'rovlariga ruxsat
   if (req.method !== "POST") {
     return res.status(405).json({
-      error: "Faqat POST so‘rovi qabul qilinadi."
+      error: "Faqat POST so'rovi qabul qilinadi"
     });
   }
 
   try {
+    // Vercel API kaliti
     const API_KEY = process.env.GEMINI_API_KEY;
 
     if (!API_KEY) {
       return res.status(500).json({
-        error: "GEMINI_API_KEY Vercel sozlamalarida topilmadi."
+        error: "GEMINI_API_KEY topilmadi. Vercel sozlamalarini tekshiring."
       });
     }
 
-    const body = req.body || {};
-    const messages = body.messages || [];
-    const attachments = body.attachments || [];
+    const { messages } = req.body || {};
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({
-        error: "Xabar yuborilmadi."
+        error: "Xabarlar topilmadi."
       });
     }
 
-    const contents = [];
+    // Gemini uchun suhbat tarixini tayyorlash
+    const contents = messages
+      .filter(m =>
+        m &&
+        typeof m.text === "string" &&
+        ["user", "assistant"].includes(m.role)
+      )
+      .slice(-30)
+      .map(m => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.text.slice(0, 12000) }]
+      }));
 
-    for (const message of messages) {
-      if (!message.text) continue;
-
-      contents.push({
-        role: message.role === "assistant" ? "model" : "user",
-        parts: [{ text: String(message.text) }]
-      });
-    }
-
-    // Biriktirilgan rasm va PDF fayllar
-    if (attachments.length > 0) {
-      const parts = [];
-
-      for (const file of attachments) {
-        if (!file.data || !file.type) continue;
-
-        const match = file.data.match(
-          /^data:([^;]+);base64,(.+)$/
-        );
-
-        if (!match) continue;
-
-        const mimeType = match[1];
-        const base64 = match[2];
-
-        if (
-          mimeType.startsWith("image/") ||
-          mimeType === "application/pdf"
-        ) {
-          parts.push({
-            inline_data: {
-              mime_type: mimeType,
-              data: base64
-            }
-          });
-        } else if (mimeType.startsWith("text/")) {
-          const decoded = Buffer.from(base64, "base64").toString("utf8");
-          parts.push({
-            text: "Fayl: " + file.name + "\n" + decoded
-          });
-        }
-      }
-
-      if (parts.length > 0) {
-        if (contents.length > 0) {
-          contents[contents.length - 1].parts.push(...parts);
-        } else {
-          contents.push({
-            role: "user",
-            parts
-          });
-        }
-      }
-    }
-
-    if (contents.length === 0) {
+    if (!contents.length) {
       return res.status(400).json({
-        error: "Yuboriladigan matn yoki fayl topilmadi."
+        error: "Yuborilgan xabar noto'g'ri."
       });
     }
 
-    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-
+    // Gemini API
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" +
+      encodeURIComponent(API_KEY),
       {
         method: "POST",
         headers: {
@@ -102,52 +56,44 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           systemInstruction: {
             parts: [{
-              text:
-                "Sen IDROX AI nomli aqlli yordamchisan. " +
-                "Foydalanuvchi bilan doimo o‘zbek tilida, " +
-                "samimiy, tushunarli va foydali muloqot qil. " +
-                "O‘zingni IDROX AI deb tanishtir. " +
-                "Bilmagan narsangni to‘qib chiqarmagin."
+              text: `Sen IDROX AI nomli aqlli sun'iy intellekt yordamchisisan.
+              Foydalanuvchi bilan doimo o'zbek tilida samimiy gaplash.
+              Savollarga aniq, tushunarli va foydali javob ber.
+              Dasturlash, texnologiya, ta'lim, ijod va boshqa mavzularda yordam ber.
+              Foydalanuvchining oldingi xabarlarini hisobga ol.
+              O'zingni IDROX AI deb tanishtir.`
             }]
           },
           contents,
           generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 2048
+            temperature: 0.8,
+            maxOutputTokens: 4096,
+            topP: 0.95
           }
         })
       }
     );
 
-    const raw = await response.text();
-
-    let result;
-
-    try {
-      result = JSON.parse(raw);
-    } catch {
-      return res.status(502).json({
-        error: "Gemini serveridan noto‘g‘ri javob keldi."
-      });
-    }
+    const data = await response.json();
 
     if (!response.ok) {
+      console.error("Gemini API xatosi:", data);
+
       return res.status(response.status).json({
         error:
-          result.error?.message ||
-          "Gemini API xatosi."
+          data.error?.message ||
+          "Gemini xizmatida xatolik yuz berdi."
       });
     }
 
-    const answer =
-      result.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("")
-        .trim();
+    const answer = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
 
     if (!answer) {
       return res.status(502).json({
-        error: "Gemini javob matnini qaytarmadi."
+        error: "AI javob qaytarmadi. Qayta urinib ko'ring."
       });
     }
 
@@ -157,11 +103,10 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("IDROX AI:", error);
+    console.error("IDROX AI server xatosi:", error);
 
     return res.status(500).json({
-      error: error.message || "Ichki server xatosi."
+      error: "Server xatosi: " + error.message
     });
   }
-                }
-
+        }
