@@ -114,7 +114,7 @@ module.exports = async function handler(req, res) {
       const tCtrl = new AbortController();
       const tTimer = setTimeout(() => tCtrl.abort(), 2500);
       try {
-        const tavilyUrl = "https:/" + "/api.tavily.com/search";
+        const tavilyUrl = "https://api.tavily.com/search";
         const tRes = await fetch(tavilyUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -148,54 +148,31 @@ module.exports = async function handler(req, res) {
     }
 
     const codingInstruction = isCodingRequest
-      ? " Dasturlash va kod yozish rejimi faol: to'liq, ishlaydigan, o'rtasidan kesilmagan va xatosiz kod yoz. Kodni har doim ```til_nomi va ``` bloklari ichida ber (masalan: ```python, ```javascript, ```html). Qisqa tushuntirish va tayyor kod ber."
+      ? " Dasturlash rejimi: to'liq, ishlaydigan, o'rtasidan kesilmagan va xatosiz kod yoz. Kodni ```til_nomi va ``` bloklari ichida ber. Tushuntirishni oddiy va tushunarli o'zbek tilida yoz."
       : "";
 
     const systemPrompt =
-      "Sen IDROX AI san — ko'p tilli, tezkor, aqlli, dasturlashni mukammal biladigan va imlo jihatdan puxta yordamchi. " +
-      "Foydalanuvchi qaysi tilda yozsa, o'sha tilda tabiiy, lo'nda va xatosiz javob ber. " +
-      "Agar tarjima so'ralsa, tarjimani aniq va o'sha tilning imlo qoidalariga rioya qilib bajar. " +
-      "O'zbek tilining ham amaldagi lotin alifbosini (O' o', G' g', Sh sh, Ch ch, Ng ng), ham 2026-yil 21-oktabrdagi O'RQ-1184-son Qonun bilan tasdiqlangan 28 harf va 1 ta tutuq belgisidan iborat yangi alifboni (Ö ö, Ğ ğ, Ş ş, Ç ç; 2027-yil 22-apreldan kuchga kiradi) mukammal bilasan. " +
-      "Foydalanuvchi qaysi alifboda yozsa yoki qaysi alifboda javob so'rasa, o'sha alifboda xatosiz javob ber. " +
-      "So'zlarni o'rtasidan bo'lib tashlama, takror so'zlardan saqlan. " +
-      "Hech qachon ichki fikrlash (constraints, checked) yoki ortiqcha servis izohlari yozma. " +
+      "Sen IDROX AI san — ko'p tilli, tezkor, aqlli, dasturlashni biladigan va imlo jihatdan puxta yordamchi. " +
+      "Foydalanuvchi qaysi tilda yozsa, o'sha tilda tabiiy, ravon va tushunarli javob ber. " +
+      "O'zbek tilida yozganda so'zlarni buzma, o'ylab topilgan yoki ma'nosiz so'zlar ishlatma. " +
+      "Ham amaldagi lotin alifbosini (O' o', G' g', Sh sh, Ch ch), ham 2026-yil 21-oktabrdagi O'RQ-1184-son Qonun bilan tasdiqlangan yangi alifboni (Ö ö, Ğ ğ, Ş ş, Ç ç) bilasan. " +
+      "Ichki fikrlash (constraints, checked) yozma. " +
       "Bugungi sana (Toshkent): " +
       todayUz +
       ". " +
-      "Oddiy matnda ** yulduzchalarini ishlatma. " +
-      "Qisqa yoki yarim yozilgan savollarni oldingi suhbatga bog'lab tushun." +
+      "Oddiy matnda ** ishlatma." +
       codingInstruction +
       searchInfo;
-
-    function fixUzbekTypos(text) {
-      return text
-        .replace(/\btashqi\s+ko\s+me'?yori\b/gi, "tashqi ko'rinishi")
-        .replace(/\bko\s+me'?yori\b/gi, "ko'rinishi")
-        .replace(/\bbo'?lgan\s+bo'?lgan\b/gi, "bo'lgan");
-    }
 
     function cleanFinalText(raw) {
       let text = String(raw || "");
       text = text.replace(/^\s*constraints\s*:[\s\S]*?(?=\n\s*\n|$)/i, "");
-      text = text
-        .split("\n")
-        .filter(
-          (line) =>
-            !/^\s*\*?\s*(no `.*`|pure uzbek\??|accurate facts\??|checked\.?)\s*$/i.test(line.trim())
-        )
-        .join("\n");
-
       const parts = text.split(/(```[\s\S]*?```)/g);
-      const cleanedParts = parts.map((part, idx) => {
-        if (idx % 2 === 1) {
-          return part;
-        }
-        return fixUzbekTypos(part)
-          .replace(/\*\*/g, "")
-          .replace(/[ \t]{2,}/g, " ");
-      });
-
-      return cleanedParts
+      return parts
+        .map((part, idx) => {
+          if (idx % 2 === 1) return part;
+          return part.replace(/\*\*/g, "").replace(/[ \t]{2,}/g, " ");
+        })
         .join("")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
@@ -219,7 +196,6 @@ module.exports = async function handler(req, res) {
     const maxTokens = isCodingRequest ? 3500 : 800;
     const timeoutMs = isCodingRequest ? 15000 : 7000;
 
-    // 1. AVVAL GEMINI ISHLAYDI
     if (geminiKey) {
       const gContents = messages.map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
@@ -232,11 +208,10 @@ module.exports = async function handler(req, res) {
         const timer = setTimeout(() => ctrl.abort(), timeoutMs);
         try {
           const geminiUrl =
-            "https:/" +
-            "/[generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" +
+            "https://generativelanguage.googleapis.com/v1beta/models/" +
             model +
             ":generateContent?key=" +
-            geminiKey;
+            encodeURIComponent(geminiKey);
 
           const r = await fetch(geminiUrl, {
             method: "POST",
@@ -261,9 +236,7 @@ module.exports = async function handler(req, res) {
               .filter((p) => !p?.thought && typeof p?.text === "string")
               .map((p) => p.text)
               .join("");
-            if (sendOk(txt)) {
-              return;
-            }
+            if (sendOk(txt)) return;
           }
           errors.push("Gemini(" + model + "): " + (j?.error?.message || r.status));
         } catch (e) {
@@ -273,15 +246,10 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    // 2. ZAXIRA: OPENROUTER
     if (openRouterKey) {
-      const orUrl = "https:/" + "/openrouter.ai/api/v1/chat/completions";
-      const refererUrl = "https:/" + "/idrox-ai.vercel.app";
-      const models = [
-        "google/gemma-3-27b-it:free",
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "openrouter/free"
-      ];
+      const orUrl = "https://openrouter.ai/api/v1/chat/completions";
+      const models = ["openrouter/free"];
+
       for (const model of models) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -291,7 +259,7 @@ module.exports = async function handler(req, res) {
             headers: {
               "Content-Type": "application/json",
               Authorization: "Bearer " + openRouterKey,
-              "HTTP-Referer": refererUrl,
+              "HTTP-Referer": "https://idrox-ai.vercel.app",
               "X-Title": "IDROX AI"
             },
             signal: ctrl.signal,
@@ -304,9 +272,7 @@ module.exports = async function handler(req, res) {
           });
           clearTimeout(timer);
           const j = await r.json().catch(() => null);
-          if (r.ok && sendOk(j?.choices?.[0]?.message?.content)) {
-            return;
-          }
+          if (r.ok && sendOk(j?.choices?.[0]?.message?.content)) return;
           errors.push("OR: " + (j?.error?.message || r.status));
         } catch (e) {
           clearTimeout(timer);
@@ -324,4 +290,4 @@ module.exports = async function handler(req, res) {
     });
   }
 };
-        
+          
