@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI + Gemini - avtomatik zaxira model bilan
+// api/chat.js - IDROX AI + Gemini - xatoni ko'rsatadi
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -61,13 +61,14 @@ export default async function handler(req, res) {
   }
   if (contents[0].role !== 'user') contents.shift();
 
-  // Yangi model birinchi, eskilari zaxira
   const models = [
     'gemini-3.8-flash',
     'gemini-2.5-flash',
     'gemini-2.0-flash',
     'gemini-1.5-flash'
   ];
+
+  let oxirgiXato = 'Noma’lum xato';
 
   for (const model of models) {
     try {
@@ -89,7 +90,7 @@ export default async function handler(req, res) {
       const data = await response.json();
 
       if (!response.ok) {
-        console.log(model + ' ishlamadi, keyingisi...');
+        oxirgiXato = model + ': ' + (data.error?.message || 'xato');
         continue;
       }
 
@@ -97,9 +98,10 @@ export default async function handler(req, res) {
       return res.status(200).json({ reply });
 
     } catch (e) {
+      oxirgiXato = model + ': ' + e.message;
       continue;
     }
   }
 
-  return res.status(503).json({ error: 'Hozir modellar band, 1 daqiqadan keyin qayta urinib ko‘ring' });
+  return res.status(503).json({ error: oxirgiXato });
 }
