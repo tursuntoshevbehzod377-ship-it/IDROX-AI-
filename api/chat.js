@@ -70,16 +70,16 @@ export default async function handler(req, res) {
 
     const oxirgiSavol = cleanMessages[cleanMessages.length - 1]?.content || '';
 
-    // Tavily orqali internetdan qidiruv
+    // Tavily faqat haqiqiy yangilik, kurs, ob-havo yoki narx so'ralganda ishlaydi
     let qidiruvKonteksti = '';
     const qidiruvKerakmi =
-      /(internet|qidir|yangilik|bugun|hozir|kurs|narx|ob-havo|manba|kim|qachon|qayer)/i.test(
+      /(yangilik|valyuta|dollar|kurs|narx|ob-havo|ob havo|internetdan|qidirib)/i.test(
         oxirgiSavol
       );
 
     if (tavilyKey && qidiruvKerakmi) {
       const tController = new AbortController();
-      const tTimer = setTimeout(() => tController.abort(), 5000);
+      const tTimer = setTimeout(() => tController.abort(), 4500);
       try {
         const tRes = await fetch('https://api.tavily.com/search', {
           method: 'POST',
@@ -136,12 +136,12 @@ export default async function handler(req, res) {
       return true;
     }
 
-    let oxirgiXato = 'Xizmat band';
+    const xatolar = [];
 
-    // 1. MISTRAL
+    // 1. MISTRAL (12 soniya kutish)
     if (mistralKey) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 7000);
+      const timer = setTimeout(() => controller.abort(), 12000);
       try {
         const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
           method: 'POST',
@@ -162,15 +162,15 @@ export default async function handler(req, res) {
         if (response.ok) {
           if (javobQaytar(data?.choices?.[0]?.message?.content)) return;
         } else {
-          oxirgiXato = data?.error?.message || `Mistral HTTP ${response.status}`;
+          xatolar.push(`Mistral: ${data?.message || data?.error?.message || response.status}`);
         }
       } catch (e) {
         clearTimeout(timer);
-        oxirgiXato = e?.message || 'Mistral xatosi';
+        xatolar.push(`Mistral: ${e?.name === 'AbortError' ? 'vaqt tugadi' : e?.message}`);
       }
     }
 
-    // 2. GEMINI
+    // 2. GEMINI (12 soniya kutish)
     if (geminiKey) {
       const geminiContents = cleanMessages.map((m) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
@@ -178,7 +178,7 @@ export default async function handler(req, res) {
       }));
 
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 7000);
+      const timer = setTimeout(() => controller.abort(), 12000);
       try {
         const response = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${geminiKey}`,
@@ -202,18 +202,18 @@ export default async function handler(req, res) {
               .join('') || '';
           if (javobQaytar(reply)) return;
         } else {
-          oxirgiXato = data?.error?.message || `Gemini HTTP ${response.status}`;
+          xatolar.push(`Gemini: ${data?.error?.message || response.status}`);
         }
       } catch (e) {
         clearTimeout(timer);
-        oxirgiXato = e?.message || 'Gemini xatosi';
+        xatolar.push(`Gemini: ${e?.name === 'AbortError' ? 'vaqt tugadi' : e?.message}`);
       }
     }
 
-    // 3. OPENROUTER
+    // 3. OPENROUTER (14 soniya kutish)
     if (openRouterKey) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
+      const timer = setTimeout(() => controller.abort(), 14000);
       try {
         const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
@@ -236,21 +236,21 @@ export default async function handler(req, res) {
         if (response.ok) {
           if (javobQaytar(data?.choices?.[0]?.message?.content)) return;
         } else {
-          oxirgiXato = data?.error?.message || `OpenRouter HTTP ${response.status}`;
+          xatolar.push(`OpenRouter: ${data?.error?.message || response.status}`);
         }
       } catch (e) {
         clearTimeout(timer);
-        oxirgiXato = e?.message || 'OpenRouter xatosi';
+        xatolar.push(`OpenRouter: ${e?.name === 'AbortError' ? 'vaqt tugadi' : e?.message}`);
       }
     }
 
     return res.status(503).json({
-      error: `Hozircha barcha kalitlar band (${oxirgiXato})`
+      error: `Javob olinmadi (${xatolar.join(' | ')})`
     });
   } catch (err) {
     return res.status(500).json({
       error: err?.message || 'Ichki server xatosi'
     });
   }
-    }
-            
+}
+  
