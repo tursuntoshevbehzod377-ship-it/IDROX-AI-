@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI + Gemini - modelni o'zi topadi
+// api/chat.js - IDROX AI + Gemini - frontend bilan 100% mos
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -63,7 +63,6 @@ export default async function handler(req, res) {
 
   const KEY = process.env.GEMINI_API_KEY;
 
-  // 1. Google dan bor modellar ro'yxatini olamiz
   let modelNomlari = [];
   try {
     const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${KEY}`);
@@ -72,7 +71,6 @@ export default async function handler(req, res) {
       modelNomlari = listData.models
         .filter(m => m.name.includes('gemini') && m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent'))
         .map(m => m.name.replace('models/', ''));
-      // flash ni birinchi qo'yamiz - u tez va bepul
       modelNomlari.sort((a, b) => {
         const aFlash = a.includes('flash') ? 0 : 1;
         const bFlash = b.includes('flash') ? 0 : 1;
@@ -81,14 +79,12 @@ export default async function handler(req, res) {
     }
   } catch (e) {}
 
-  // Agar ro'yxat olinmasa, zaxira nomlar
   if (modelNomlari.length === 0) {
     modelNomlari = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
   }
 
   let oxirgiXato = 'Model topilmadi';
 
-  // 2. Har bir modelni navbat bilan urinib ko'ramiz, v1beta va v1 da
   for (const model of modelNomlari) {
     for (const version of ['v1beta', 'v1']) {
       try {
@@ -114,8 +110,22 @@ export default async function handler(req, res) {
           continue;
         }
 
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Javob kelmadi';
-        return res.status(200).json({ reply });
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+        if (!reply) {
+          oxirgiXato = model + ': Gemini bo‘sh javob qaytardi';
+          continue;
+        }
+
+        // Frontend qaysi shaklni qidirsa ham topadi - hammasini beramiz
+        return res.status(200).json({
+          reply: reply,
+          text: reply,
+          answer: reply,
+          content: reply,
+          message: reply,
+          choices: [{ message: { role: 'assistant', content: reply } }]
+        });
 
       } catch (e) {
         oxirgiXato = model + ': ' + e.message;
