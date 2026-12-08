@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI (Mistral -> Gemini -> OpenRouter + Tavily qidiruv)
+// api/chat.js - IDROX AI (To'liq, aniq va toza javoblar versiyasi)
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -70,16 +70,16 @@ export default async function handler(req, res) {
 
     const oxirgiSavol = cleanMessages[cleanMessages.length - 1]?.content || '';
 
-    // Tavily faqat haqiqiy yangilik, kurs, ob-havo yoki narx so'ralganda ishlaydi
-    let qidiruvKonteksti = '';
+    // Tavily orqali internetdan aniq ma'lumot olish
+    let qidiruvBloki = '';
     const qidiruvKerakmi =
-      /(yangilik|valyuta|dollar|kurs|narx|ob-havo|ob havo|internetdan|qidirib)/i.test(
+      /(internet|qidir|yangilik|bugun|hozir|valyuta|dollar|kurs|narx|ob-havo|ob havo|manba|qachon|qayer|kim)/i.test(
         oxirgiSavol
       );
 
     if (tavilyKey && qidiruvKerakmi) {
       const tController = new AbortController();
-      const tTimer = setTimeout(() => tController.abort(), 4500);
+      const tTimer = setTimeout(() => tController.abort(), 5000);
       try {
         const tRes = await fetch('https://api.tavily.com/search', {
           method: 'POST',
@@ -87,24 +87,32 @@ export default async function handler(req, res) {
           signal: tController.signal,
           body: JSON.stringify({
             api_key: tavilyKey,
-            query: oxirgiSavol.slice(0, 200),
-            max_results: 3,
-            include_answer: false
+            query: oxirgiSavol.slice(0, 220),
+            max_results: 4,
+            include_answer: true
           })
         });
         clearTimeout(tTimer);
         if (tRes.ok) {
           const tData = await tRes.json().catch(() => ({}));
           const results = Array.isArray(tData?.results) ? tData.results : [];
-          if (results.length > 0) {
-            qidiruvKonteksti =
-              '\n\nInternet qidiruv natijalari:\n' +
-              results
-                .map(
-                  (r, idx) =>
-                    `${idx + 1}. ${r.title || 'Manba'}: ${(r.content || '').slice(0, 220)} (${r.url || ''})`
-                )
-                .join('\n');
+          const qisqaXulosa = typeof tData?.answer === 'string' ? tData.answer.trim() : '';
+
+          const bandlar = [];
+          if (qisqaXulosa) {
+            bandlar.push(`Qisqa xulosa: ${qisqaXulosa}`);
+          }
+          for (const r of results.slice(0, 3)) {
+            const sarlavha = (r?.title || '').trim();
+            const mazmun = (r?.content || '').trim().slice(0, 260);
+            const manzil = (r?.url || '').trim();
+            if (sarlavha || mazmun) {
+              bandlar.push(`- ${sarlavha}: ${mazmun}${manzil ? ` (${manzil})` : ''}`);
+            }
+          }
+
+          if (bandlar.length > 0) {
+            qidiruvBloki = `\n\nQidiruv ma'lumotlari (faqat shu faktlarga tayaning, qo'shimcha sayt yoki havola to'qimang):\n${bandlar.join('\n')}`;
           }
         }
       } catch {
@@ -120,10 +128,26 @@ export default async function handler(req, res) {
       weekday: 'long'
     });
 
-    const systemPrompt = `Sen IDROX AI san. O'zbek tilida, qisqa, aniq va tushunarli javob berasan. Bugungi sana (Toshkent vaqti bilan): ${bugungiSana}. Matnda ** kabi yulduzchalarni ishlatma.${qidiruvKonteksti}`;
+    const systemPrompt = [
+      "Sen IDROX AI san — aqlli, aniq va foydali yordamchi.",
+      "Savollarga o'zbek tilida, tushunarli, mantiqiy tartibda va to'liq javob ber.",
+      `Bugungi sana (Toshkent vaqti bilan): ${bugungiSana}.`,
+      "Javobda ** kabi yulduzchalar yoki ortiqcha maxsus belgilarni ishlatma.",
+      "Agar aniq ma'lumotga ishonching komil bo'lmasa, buni ochiq ayt; taxminiy sayt, havola yoki manba nomini o'ylab topma.",
+      qidiruvBloki
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    function matnniTozala(matn) {
+      return String(matn || '')
+        .replace(/\*\*/g, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
 
     function javobQaytar(reply) {
-      const toza = String(reply || '').trim();
+      const toza = matnniTozala(reply);
       if (!toza) return false;
       res.status(200).json({
         reply: toza,
@@ -138,7 +162,7 @@ export default async function handler(req, res) {
 
     const xatolar = [];
 
-    // 1. MISTRAL (12 soniya kutish)
+    // 1. MISTRAL
     if (mistralKey) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
@@ -153,8 +177,8 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             model: 'mistral-small-latest',
             messages: [{ role: 'system', content: systemPrompt }, ...cleanMessages],
-            temperature: 0.5,
-            max_tokens: 700
+            temperature: 0.35,
+            max_tokens: 900
           })
         });
         clearTimeout(timer);
@@ -170,7 +194,7 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. GEMINI (12 soniya kutish)
+    // 2. GEMINI
     if (geminiKey) {
       const geminiContents = cleanMessages.map((m) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
@@ -189,7 +213,7 @@ export default async function handler(req, res) {
             body: JSON.stringify({
               system_instruction: { parts: [{ text: systemPrompt }] },
               contents: geminiContents,
-              generationConfig: { temperature: 0.5, maxOutputTokens: 600 }
+              generationConfig: { temperature: 0.35, maxOutputTokens: 900 }
             })
           }
         );
@@ -210,7 +234,7 @@ export default async function handler(req, res) {
       }
     }
 
-    // 3. OPENROUTER (14 soniya kutish)
+    // 3. OPENROUTER
     if (openRouterKey) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 14000);
@@ -227,8 +251,8 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             model: 'openrouter/free',
             messages: [{ role: 'system', content: systemPrompt }, ...cleanMessages],
-            temperature: 0.5,
-            max_tokens: 600
+            temperature: 0.35,
+            max_tokens: 900
           })
         });
         clearTimeout(timer);
@@ -252,5 +276,5 @@ export default async function handler(req, res) {
       error: err?.message || 'Ichki server xatosi'
     });
   }
-}
-  
+            }
+        
