@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI + OpenRouter BEPUL - avtomatik zaxira model bilan
+// api/chat.js - IDROX AI + Gemini BEPUL
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -19,61 +19,49 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'messages topilmadi' });
   }
 
-  if (!process.env.OPENROUTER_API_KEY) {
-    return res.status(500).json({ error: 'OPENROUTER_API_KEY Vercel da qo‘yilmagan' });
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(500).json({ error: 'GEMINI_API_KEY Vercel da qo‘yilmagan' });
   }
 
-  // BEPUL modellar ro'yxati - bittasi ishlamasa keyingisi urinadi
-  const models = [
-    'deepseek/deepseek-chat-v3-0324:free',
-    'qwen/qwen3-235b-a22b:free',
-    'google/gemma-3-27b-it:free',
-    'meta-llama/llama-3.3-70b-instruct:free'
-  ];
+  // Faqat oxirgi xabarlarni olamiz
+  const lastMessages = messages.slice(-10);
+  const contents = lastMessages.map(m => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.content }]
+  }));
 
-  for (const model of models) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 40000);
-
-      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-          'HTTP-Referer': 'https://idro-ai.vercel.app',
-          'X-Title': 'IDROX AI'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: model,
-          messages: [
-            { role: 'system', content: "Sen IDROX AI san. O'zbek tilida, qisqa va tushunarli javob berasan." },
-            ...messages
-          ],
-          temperature: 0.7,
-          max_tokens: 1000
-        }),
-        signal: controller.signal
-      });
-
-      clearTimeout(timeout);
-      const data = await response.json();
-
-      // Agar bu model bepul emas yoki band bo'lsa - keyingi modelga o't
-      if (!response.ok) {
-        console.log(model + ' ishlamadi, keyingisi...');
-        continue;
+          system_instruction: {
+            parts: [{ text: "Sen IDROX AI san. O'zbek tilida, qisqa va tushunarli javob berasan." }]
+          },
+          contents: contents,
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 1000
+          }
+        })
       }
+    );
 
-      const reply = data.choices?.[0]?.message?.content || 'Javob kelmadi';
-      return res.status(200).json({ reply });
+    const data = await response.json();
 
-    } catch (e) {
-      // Timeout bo'lsa ham keyingi modelga o't
-      continue;
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error: data.error?.message || 'Gemini xatosi'
+      });
     }
-  }
 
-  // Hamma model ishlamasa
-  return res.status(503).json({ error: 'Hozir bepul modellar band, 1 daqiqadan keyin qayta urinib ko‘ring' });
+    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Javob kelmadi';
+
+    return res.status(200).json({ reply });
+
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
 }
