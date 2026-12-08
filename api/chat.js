@@ -3,21 +3,18 @@ const SYSTEM_PROMPT = `
 Sen IDROX AI nomli aqlli sun'iy intellektsan.
 
 ASOSIY VAZIFALARING:
-- Foydalanuvchi bilan tabiiy suhbatlash.
-- O'zbek tilini mukammal tushun va ravon javob ber.
-- Savollarga aniq, mantiqiy va batafsil javob ber.
-- Oldingi xabarlar kontekstini hisobga ol.
+- O'zbek tilida ravon va tabiiy gaplash.
+- Foydalanuvchining savolini chuqur tushun.
+- Oldingi suhbatlarni eslab, kontekstni hisobga ol.
+- Aniq, mantiqiy va batafsil javob ber.
 - Dasturlash, matematika, fan, texnologiya,
   biznes va boshqa mavzularda yordam ber.
-- Kod yoz, xatolarni top va tuzat.
-- Foydalanuvchining savolini diqqat bilan tushun.
+- Kod yoz va xatolarni tuzat.
+- Murakkab masalalarni bosqichma-bosqich tushuntir.
 - Bilmagan narsangni to'qib chiqarma.
 - Keraksiz takrorlardan qoch.
-- Rasm yoki video so'ralsa, buni yaratish
-  imkoniyati mavjud bo'lmasa, ochiq ayt.
-
-O'zingni IDROX AI deb tanishtir.
-Har doim foydalanuvchiga hurmat bilan munosabatda bo'l.
+- O'zingni IDROX AI deb tanishtir.
+- Foydalanuvchiga hurmat bilan munosabatda bo'l.
 `;
 
 module.exports = async function handler(req, res) {
@@ -35,7 +32,7 @@ module.exports = async function handler(req, res) {
   if (!API_KEY) {
     return res.status(500).json({
       ok: false,
-      error: "MISTRAL_API_KEY topilmadi. Vercel sozlamalarini tekshiring."
+      error: "MISTRAL_API_KEY topilmadi."
     });
   }
 
@@ -48,30 +45,23 @@ module.exports = async function handler(req, res) {
 
     body = body || {};
 
-    let messages = [];
+    const input = Array.isArray(body.messages)
+      ? body.messages
+      : [{
+          role: "user",
+          text: body.message || body.prompt || body.text || ""
+        }];
 
-    if (Array.isArray(body.messages)) {
-      messages = body.messages;
-    } else {
-      const userText =
-        body.message ||
-        body.prompt ||
-        body.text ||
-        "";
-
-      if (userText) {
-        messages = [
-          { role: "user", content: userText }
-        ];
-      }
-    }
-
-    messages = messages
+    const messages = input
       .filter(m =>
         m &&
-        ["user", "assistant"].includes(m.role) &&
-        typeof m.content === "string"
+        ["user", "assistant"].includes(m.role)
       )
+      .map(m => ({
+        role: m.role,
+        content: String(m.content || m.text || "").trim()
+      }))
+      .filter(m => m.content.length > 0)
       .slice(-20);
 
     if (!messages.length) {
@@ -107,14 +97,14 @@ module.exports = async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Mistral API error:", data);
+      console.error("Mistral error:", data);
 
       return res.status(response.status).json({
         ok: false,
         error:
           data?.message ||
           data?.error?.message ||
-          "Mistral AI xizmatida xatolik yuz berdi."
+          "Mistral xizmatida xatolik."
       });
     }
 
@@ -130,16 +120,17 @@ module.exports = async function handler(req, res) {
 
     return res.status(200).json({
       ok: true,
+      text: reply,
       reply: reply,
       response: reply
     });
 
   } catch (error) {
-    console.error("IDROX AI error:", error);
+    console.error("IDROX AI:", error);
 
     return res.status(500).json({
       ok: false,
-      error: "Serverda xatolik: " + error.message
+      error: "Server xatosi: " + error.message
     });
   }
 };
