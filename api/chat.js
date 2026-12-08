@@ -96,16 +96,31 @@ module.exports = async function handler(req, res) {
     });
 
     const systemPrompt =
-      "Sen IDROX AI san. Faqat sof, tabiiy va grammatik jihatdan to'g'ri o'zbek tilida javob ber. " +
-      "Ma'nosiz so'zlar, aralash tillar yoki noto'g'ri faktlar yozma. " +
+      "Sen IDROX AI san — ko'p tilli, aqlli va aniq yordamchi. " +
+      "Foydalanuvchi qaysi tilda yozsa, o'sha tilda tabiiy va ravon javob ber. " +
+      "Agar foydalanuvchi biror matnni boshqa tilga tarjima qilishni so'rasa (masalan: o'zbekcha, ruscha, inglizcha, turkcha, arabcha yoki boshqa tilga), tarjimani aniq va to'g'ri bajar. " +
+      "Hech qachon ichki fikrlash, tekshiruv ro'yxati (constraints, checked) yoki ortiqcha servis izohlari yozma. " +
       "Bugungi sana (Toshkent): " +
       todayUz +
       ". " +
       "Matnda ** yulduzchalarini ishlatma. " +
-      "Savollarga aniq, lo'nda va tushunarli javob ber. Qisqa yoki yarim savollarni oldingi suhbatga bog'lab tushun.";
+      "Qisqa yoki yarim yozilgan savollarni oldingi suhbatga bog'lab tushun va javob ber.";
+
+    function cleanFinalText(raw) {
+      let text = String(raw || "");
+      text = text.replace(/^\s*constraints\s*:[\s\S]*?(?=\n\s*\n|$)/i, "");
+      text = text
+        .split("\n")
+        .filter((line) => !/^\s*\*?\s*(no `.*`|pure uzbek\??|accurate facts\??|checked\.?)\s*$/i.test(line.trim()))
+        .join("\n");
+      return text
+        .replace(/\*\*/g, "")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
 
     function sendOk(raw) {
-      const cleaned = String(raw || "").replace(/\*\*/g, "").trim();
+      const cleaned = cleanFinalText(raw);
       if (!cleaned) return false;
       res.status(200).json({
         reply: cleaned,
@@ -120,7 +135,6 @@ module.exports = async function handler(req, res) {
 
     const errors = [];
 
-    // 1. AVVAL GEMINI (o'zbek tilida aniqroq va barqarorroq)
     if (geminiKey) {
       const gContents = messages.map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
@@ -143,17 +157,24 @@ module.exports = async function handler(req, res) {
               body: JSON.stringify({
                 system_instruction: { parts: [{ text: systemPrompt }] },
                 contents: gContents,
-                generationConfig: { temperature: 0.3, maxOutputTokens: 900 }
+                generationConfig: {
+                  temperature: 0.35,
+                  maxOutputTokens: 900,
+                  thinkingConfig: { thinkingBudget: 0 }
+                }
               })
             }
           );
           clearTimeout(timer);
           const j = await r.json().catch(() => null);
           if (r.ok) {
-            const txt =
-              j?.candidates?.[0]?.content?.parts
-                ?.map((p) => (typeof p?.text === "string" ? p.text : ""))
-                .join("") || "";
+            const parts = Array.isArray(j?.candidates?.[0]?.content?.parts)
+              ? j.candidates[0].content.parts
+              : [];
+            const txt = parts
+              .filter((p) => !p?.thought && typeof p?.text === "string")
+              .map((p) => p.text)
+              .join("");
             if (sendOk(txt)) {
               return;
             }
@@ -166,7 +187,6 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    // 2. KEYIN OPENROUTER (zaxira)
     if (openRouterKey) {
       const models = [
         "google/gemma-3-27b-it:free",
@@ -189,7 +209,7 @@ module.exports = async function handler(req, res) {
             body: JSON.stringify({
               model,
               messages: [{ role: "system", content: systemPrompt }, ...messages],
-              temperature: 0.3,
+              temperature: 0.35,
               max_tokens: 900
             })
           });
@@ -215,4 +235,4 @@ module.exports = async function handler(req, res) {
     });
   }
 };
-  
+      
