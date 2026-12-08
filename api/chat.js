@@ -1,4 +1,4 @@
-// api/chat.js - IDROX AI (tez va aniq sana bilan)
+// api/chat.js - IDROX AI (yuklama ko'p bo'lganda zaxira modelga o'tuvchi versiya)
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -58,64 +58,85 @@ export default async function handler(req, res) {
   }
   if (contents[0].role !== 'user') contents.shift();
 
+  const bugungiSana = new Date().toLocaleDateString('uz-UZ', {
+    timeZone: 'Asia/Tashkent',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long'
+  });
+
   const KEY = process.env.GEMINI_API_KEY;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
 
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${KEY}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          system_instruction: {
-            parts: [
-              {
-                text: "Sen IDROX AI san. O'zbek tilida, qisqa va aniq javob berasan. Bugungi sana: 2026-yil 8-dekabr, seshanba (O'zbekiston Respublikasi Konstitutsiyasi kuni). Markdown yulduzchalarini (**) ishlatma."
-              }
-            ]
-          },
-          contents,
-          generationConfig: {
-            temperature: 0.5,
-            maxOutputTokens: 500
-          }
-        })
+  // Birinchisi band bo'lsa (high demand), darhol keyingisiga o'tadi
+  const modellar = [
+    'gemini-3.5-flash-lite',
+    'gemini-3.6-flash',
+    'gemini-3.8-flash'
+  ];
+
+  let oxirgiXato = 'Server band';
+
+  for (const model of modellar) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            system_instruction: {
+              parts: [
+                {
+                  text: `Sen IDROX AI san. O'zbek tilida, qisqa va tushunarli javob berasan. Bugungi sana (Toshkent vaqti bilan): ${bugungiSana}. Matnda ** kabi yulduzchalarni ishlatma.`
+                }
+              ]
+            },
+            contents,
+            generationConfig: {
+              temperature: 0.5,
+              maxOutputTokens: 500
+            }
+          })
+        }
+      );
+
+      clearTimeout(timer);
+      const data = await response.json();
+
+      if (!response.ok) {
+        oxirgiXato = data?.error?.message || `HTTP ${response.status}`;
+        continue; // Keyingi modelni sinab ko'radi
       }
-    );
 
-    clearTimeout(timer);
-    const data = await response.json();
+      const reply =
+        data?.candidates?.[0]?.content?.parts
+          ?.map((p) => (typeof p?.text === 'string' ? p.text : ''))
+          .join('')
+          .trim() || '';
 
-    if (!response.ok) {
-      return res.status(response.status).json({
-        error: data?.error?.message || `API xatosi: ${response.status}`
+      if (!reply) continue;
+
+      return res.status(200).json({
+        reply,
+        text: reply,
+        answer: reply,
+        content: reply,
+        message: reply,
+        choices: [{ message: { role: 'assistant', content: reply } }]
       });
+    } catch (e) {
+      clearTimeout(timer);
+      oxirgiXato = e?.name === 'AbortError' ? 'Vaqt tugadi' : e?.message || 'Tarmoq xatosi';
+      continue;
     }
-
-    const reply =
-      data?.candidates?.[0]?.content?.parts
-        ?.map((p) => (typeof p?.text === 'string' ? p.text : ''))
-        .join('')
-        .trim() || '';
-
-    if (!reply) {
-      return res.status(502).json({ error: 'Bo‘sh javob qaytdi' });
-    }
-
-    return res.status(200).json({
-      reply,
-      text: reply,
-      answer: reply,
-      content: reply,
-      message: reply,
-      choices: [{ message: { role: 'assistant', content: reply } }]
-    });
-  } catch (e) {
-    clearTimeout(timer);
-    const sabab = e?.name === 'AbortError' ? 'Javob kutish vaqti tugadi' : e?.message || 'Tarmoq xatosi';
-    return res.status(504).json({ error: sabab });
   }
+
+  return res.status(503).json({
+    error: `Server hozir band, 5 soniyadan keyin qayta urinib ko‘ring (${oxirgiXato})`
+  });
 }
