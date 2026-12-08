@@ -97,10 +97,16 @@ module.exports = async function handler(req, res) {
     });
 
     const lastQuestion = messages[messages.length - 1]?.content || "";
-    let searchInfo = "";
 
-    // Faqat yangi ma'lumot kerak bo'lganda va maksimal 2.5 soniya ichida qidiradi
+    // Foydalanuvchi kod yozishni so'raganini aniqlaymiz
+    const isCodingRequest =
+      /(kod|code|html|css|javascript|\bjs\b|python|php|bot|sayt|skript|script|react|node|api|dastur|funksiya|function|sql|json|vercel|firebase|tuzib ber|yozib ber)/i.test(
+        lastQuestion
+      );
+
+    let searchInfo = "";
     if (
+      !isCodingRequest &&
       tavilyKey &&
       /(yangilik|bugun|kecha|ertaga|hozir|kurs|dollar|valyuta|ob-havo|ob havo|narx|konsert|o'yin|natija|news|weather|price)/i.test(
         lastQuestion
@@ -141,8 +147,12 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    const codingInstruction = isCodingRequest
+      ? " Dasturlash va kod yozish rejimi faol: to'liq, ishlaydigan, o'rtasidan kesilmagan va xatosiz kod yoz. Kodni har doim ```til_nomi va ``` bloklari ichida ber (masalan: ```html, ```javascript, ```python). Qisqa izoh yoz, ortiqcha gap bilan kodni qisqartirma."
+      : "";
+
     const systemPrompt =
-      "Sen IDROX AI san — ko'p tilli, tezkor, aqlli va imlo jihatdan puxta yordamchi. " +
+      "Sen IDROX AI san — ko'p tilli, tezkor, aqlli, dasturlashni mukammal biladigan va imlo jihatdan puxta yordamchi. " +
       "Foydalanuvchi qaysi tilda yozsa, o'sha tilda tabiiy, lo'nda va xatosiz javob ber. " +
       "Agar tarjima so'ralsa, tarjimani aniq va o'sha tilning imlo qoidalariga rioya qilib bajar. " +
       "O'zbek tilining ham amaldagi lotin alifbosini (O' o', G' g', Sh sh, Ch ch, Ng ng), ham 2026-yil 21-oktabrdagi O'RQ-1184-son Qonun bilan tasdiqlangan 28 harf va 1 ta tutuq belgisidan iborat yangi alifboni (Ö ö, Ğ ğ, Ş ş, Ç ç; 2027-yil 22-apreldan kuchga kiradi) mukammal bilasan. " +
@@ -152,16 +162,16 @@ module.exports = async function handler(req, res) {
       "Bugungi sana (Toshkent): " +
       todayUz +
       ". " +
-      "Matnda ** yulduzchalarini ishlatma. " +
+      "Oddiy matnda ** yulduzchalarini ishlatma. " +
       "Qisqa yoki yarim yozilgan savollarni oldingi suhbatga bog'lab tushun." +
+      codingInstruction +
       searchInfo;
 
     function fixUzbekTypos(text) {
       return text
         .replace(/\btashqi\s+ko\s+me'?yori\b/gi, "tashqi ko'rinishi")
         .replace(/\bko\s+me'?yori\b/gi, "ko'rinishi")
-        .replace(/\bbo'?lgan\s+bo'?lgan\b/gi, "bo'lgan")
-        .replace(/([a-zA-Z0-9\u0400-\u04FF])([.,!?;:])([a-zA-Z0-9\u0400-\u04FF])/g, "$1$2 $3");
+        .replace(/\bbo'?lgan\s+bo'?lgan\b/gi, "bo'lgan");
     }
 
     function cleanFinalText(raw) {
@@ -174,10 +184,20 @@ module.exports = async function handler(req, res) {
             !/^\s*\*?\s*(no `.*`|pure uzbek\??|accurate facts\??|checked\.?)\s*$/i.test(line.trim())
         )
         .join("\n");
-      text = fixUzbekTypos(text);
-      return text
-        .replace(/\*\*/g, "")
-        .replace(/[ \t]{2,}/g, " ")
+
+      // Kod bloklarini (```...```) buzmasdan, faqat oddiy matn qismini tozalaymiz
+      const parts = text.split(/(```[\s\S]*?```)/g);
+      const cleanedParts = parts.map((part, idx) => {
+        if (idx % 2 === 1) {
+          return part; // Kod bloki o'z holicha (indentatsiyasi bilan) saqlanadi
+        }
+        return fixUzbekTypos(part)
+          .replace(/\*\*/g, "")
+          .replace(/[ \t]{2,}/g, " ");
+      });
+
+      return cleanedParts
+        .join("")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
     }
@@ -197,19 +217,24 @@ module.exports = async function handler(req, res) {
     }
 
     const errors = [];
+    const maxTokens = isCodingRequest ? 3500 : 800;
+    const timeoutMs = isCodingRequest ? 14000 : 6500;
 
     if (geminiKey) {
       const gContents = messages.map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
         parts: [{ text: m.content }]
       }));
-      const gModels = ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
+      const gModels = isCodingRequest
+        ? ["gemini-3.6-flash", "gemini-3.5-flash-lite"]
+        : ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
+
       for (const model of gModels) {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 6000);
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
         try {
           const r = await fetch(
-            "https://generativelanguage.googleapis.com/v1beta/models/" +
+            "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" +
               model +
               ":generateContent?key=" +
               geminiKey,
@@ -221,8 +246,8 @@ module.exports = async function handler(req, res) {
                 system_instruction: { parts: [{ text: systemPrompt }] },
                 contents: gContents,
                 generationConfig: {
-                  temperature: 0.25,
-                  maxOutputTokens: 750,
+                  temperature: isCodingRequest ? 0.2 : 0.25,
+                  maxOutputTokens: maxTokens,
                   thinkingConfig: { thinkingBudget: 0 }
                 }
               })
@@ -258,22 +283,22 @@ module.exports = async function handler(req, res) {
       ];
       for (const model of models) {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 6000);
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
         try {
-          const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          const r = await fetch("[https://openrouter.ai/api/v1/chat/completions](https://openrouter.ai/api/v1/chat/completions)", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
               Authorization: "Bearer " + openRouterKey,
-              "HTTP-Referer": "https://idrox-ai.vercel.app",
+              "HTTP-Referer": "[https://idrox-ai.vercel.app](https://idrox-ai.vercel.app)",
               "X-Title": "IDROX AI"
             },
             signal: ctrl.signal,
             body: JSON.stringify({
               model,
               messages: [{ role: "system", content: systemPrompt }, ...messages],
-              temperature: 0.25,
-              max_tokens: 750
+              temperature: isCodingRequest ? 0.2 : 0.25,
+              max_tokens: maxTokens
             })
           });
           clearTimeout(timer);
@@ -298,4 +323,4 @@ module.exports = async function handler(req, res) {
     });
   }
 };
-    
+        
