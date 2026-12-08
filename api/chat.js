@@ -114,7 +114,7 @@ module.exports = async function handler(req, res) {
       const tCtrl = new AbortController();
       const tTimer = setTimeout(() => tCtrl.abort(), 2500);
       try {
-        const tavilyUrl = "https://api.tavily.com/search";
+        const tavilyUrl = "https:/" + "/api.tavily.com/search";
         const tRes = await fetch(tavilyUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -219,6 +219,7 @@ module.exports = async function handler(req, res) {
     const maxTokens = isCodingRequest ? 3500 : 800;
     const timeoutMs = isCodingRequest ? 15000 : 7000;
 
+    // 1. AVVAL GEMINI ISHLAYDI
     if (geminiKey) {
       const gContents = messages.map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
@@ -231,7 +232,8 @@ module.exports = async function handler(req, res) {
         const timer = setTimeout(() => ctrl.abort(), timeoutMs);
         try {
           const geminiUrl =
-            "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" +
+            "https:/" +
+            "/[generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" +
             model +
             ":generateContent?key=" +
             geminiKey;
@@ -245,8 +247,7 @@ module.exports = async function handler(req, res) {
               contents: gContents,
               generationConfig: {
                 temperature: isCodingRequest ? 0.2 : 0.25,
-                maxOutputTokens: maxTokens,
-                thinkingConfig: { thinkingBudget: 0 }
+                maxOutputTokens: maxTokens
               }
             })
           });
@@ -264,7 +265,7 @@ module.exports = async function handler(req, res) {
               return;
             }
           }
-          errors.push("Gemini: " + (j?.error?.message || r.status));
+          errors.push("Gemini(" + model + "): " + (j?.error?.message || r.status));
         } catch (e) {
           clearTimeout(timer);
           errors.push("Gemini: " + (e?.name === "AbortError" ? "vaqt tugadi" : e?.message || "xato"));
@@ -272,8 +273,10 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    // 2. ZAXIRA: OPENROUTER
     if (openRouterKey) {
-      const orUrl = "[https://openrouter.ai/api/v1/chat/completions](https://openrouter.ai/api/v1/chat/completions)";
+      const orUrl = "https:/" + "/openrouter.ai/api/v1/chat/completions";
+      const refererUrl = "https:/" + "/idrox-ai.vercel.app";
       const models = [
         "google/gemma-3-27b-it:free",
         "meta-llama/llama-3.3-70b-instruct:free",
@@ -288,7 +291,7 @@ module.exports = async function handler(req, res) {
             headers: {
               "Content-Type": "application/json",
               Authorization: "Bearer " + openRouterKey,
-              "HTTP-Referer": "[https://idrox-ai.vercel.app](https://idrox-ai.vercel.app)",
+              "HTTP-Referer": refererUrl,
               "X-Title": "IDROX AI"
             },
             signal: ctrl.signal,
@@ -313,7 +316,7 @@ module.exports = async function handler(req, res) {
     }
 
     return res.status(503).json({
-      error: "Javob olinmadi (" + errors.slice(-2).join(" | ") + ")"
+      error: "Javob olinmadi (" + errors.join(" | ") + ")"
     });
   } catch (err) {
     return res.status(500).json({
@@ -321,4 +324,4 @@ module.exports = async function handler(req, res) {
     });
   }
 };
-    
+        
