@@ -99,7 +99,7 @@ module.exports = async function handler(req, res) {
     const lastQuestion = messages[messages.length - 1]?.content || "";
 
     const isCodingRequest =
-      /(kod|code|html|css|javascript|\bjs\b|python|php|bot|sayt|skript|script|react|node|api|dastur|funksiya|function|sql|json|vercel|firebase|tuzib ber|yozib ber|sun'iy intellekt|ai yarat)/i.test(
+      /(kod|code|html|css|javascript|\bjs\b|python|php|bot|sayt|skript|script|react|node|api|dastur|funksiya|function|sql|json|vercel|firebase|tuzib ber|yozib ber|sun'iy intellekt|suniy intellekt|ai yarat)/i.test(
         lastQuestion
       );
 
@@ -194,7 +194,7 @@ module.exports = async function handler(req, res) {
 
     const errors = [];
     const maxTokens = isCodingRequest ? 3500 : 800;
-    const timeoutMs = isCodingRequest ? 15000 : 7000;
+    const timeoutMs = isCodingRequest ? 20000 : 8000;
 
     if (geminiKey) {
       const gContents = messages.map((m) => ({
@@ -222,8 +222,7 @@ module.exports = async function handler(req, res) {
               contents: gContents,
               generationConfig: {
                 temperature: isCodingRequest ? 0.2 : 0.25,
-                maxOutputTokens: maxTokens,
-                thinkingConfig: { thinkingBudget: 0 }
+                maxOutputTokens: maxTokens
               }
             })
           });
@@ -291,4 +290,4 @@ module.exports = async function handler(req, res) {
     });
   }
 };
-    
+      
