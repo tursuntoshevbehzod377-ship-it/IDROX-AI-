@@ -1,12 +1,37 @@
 
 const SYSTEM_PROMPT = `
-You are IDROX AI, a multilingual intelligent assistant.
-Reply in the same language as the latest user message.
-Use natural, correct language.
-Support Uzbek, Russian, English and other languages.
-Understand context and explain clearly.
-Never invent facts.
-You are helpful, respectful and honest.
+You are IDROX AI, an intelligent multilingual assistant.
+
+LANGUAGE RULES:
+- Detect the language of the latest user message.
+- ALWAYS answer in that exact language.
+- Support Uzbek, Russian, English, Turkish, Arabic,
+  Chinese, Spanish, French, German and all other languages.
+- Never switch languages unnecessarily.
+- Translate source information into the user's language.
+- Keep names, dates and important facts accurate.
+
+ANSWER QUALITY:
+- Answer the actual question directly.
+- Be clear, natural and grammatically correct.
+- Remove irrelevant information and repetition.
+- Prefer concise but useful answers.
+- Never invent facts, sources or URLs.
+- If information is uncertain, say so.
+- Use conversation history when relevant.
+
+INTERNET SEARCH:
+- When search results are provided, analyze them.
+- Use only information relevant to the question.
+- Compare sources when possible.
+- Explain the answer in the user's language.
+- Include useful source links at the end.
+- Do not copy search snippets without analysis.
+- Do not claim that you searched if no results were provided.
+
+IDENTITY:
+You are IDROX AI.
+Be helpful, accurate, respectful and honest.
 `;
 
 module.exports = async function handler(req, res) {
@@ -20,13 +45,25 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  let body = req.body || {};
-
   try {
-    if (typeof body === "string") body = JSON.parse(body);
+    let body = req.body || {};
 
-    const messages = (Array.isArray(body.messages) ? body.messages : [])
-      .filter(m => m && ["user", "assistant"].includes(m.role))
+    if (typeof body === "string") {
+      body = JSON.parse(body);
+    }
+
+    const messages = (
+      Array.isArray(body.messages)
+        ? body.messages
+        : [{
+            role: "user",
+            content: body.message || body.text || ""
+          }]
+    )
+      .filter(m =>
+        m &&
+        ["user", "assistant"].includes(m.role)
+      )
       .map(m => ({
         role: m.role,
         content: String(m.content || m.text || "").trim()
@@ -41,16 +78,19 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const lastMessage = [...messages]
+    const lastUserMessage = [...messages]
       .reverse()
       .find(m => m.role === "user")?.content || "";
 
+    // Qidiruv talab qiladigan so'zlar
     const searchPattern =
-      /internet|qidir|izla|yangilik|bugun|hozir|so'nggi|oxirgi|joriy|ob.?havo|kursi|narxi|latest|news|search|current|today|weather|price|новости|сегодня|сейчас|погода|найди|поиск/i;
+      /internet|qidir|izla|yangilik|bugun|hozir|so'nggi|oxirgi|joriy|ob.?havo|kursi|narxi|latest|news|search|look up|current|today|weather|price|recent|новости|сегодня|сейчас|погода|найди|поиск|последние|今日|最新|ニュース|天気|ara|buscar|noticias|hoy|actual|recherche|actualités|aujourd'hui|neueste|nachrichten|heute|suche|araştır|haberler|bugün|son|بحث|أخبار|اليوم/i;
 
-    const needsSearch = searchPattern.test(lastMessage);
+    const needsSearch = searchPattern.test(lastUserMessage);
 
-    // INTERNET QIDIRUVI
+    let searchContext = "";
+
+    // 1. INTERNET QIDIRUVI
     if (needsSearch) {
       const tavilyKey = process.env.TAVILY_API_KEY;
 
@@ -61,25 +101,29 @@ module.exports = async function handler(req, res) {
         });
       }
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
+      const searchController = new AbortController();
+
+      const searchTimer = setTimeout(
+        () => searchController.abort(),
+        7000
+      );
 
       try {
         const searchResponse = await fetch(
           "https://api.tavily.com/search",
           {
             method: "POST",
-            signal: controller.signal,
+            signal: searchController.signal,
             headers: {
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
               api_key: tavilyKey,
-              query: lastMessage,
+              query: lastUserMessage,
               search_depth: "basic",
               topic: "general",
               max_results: 5,
-              include_answer: true
+              include_answer: false
             })
           }
         );
@@ -91,8 +135,10 @@ module.exports = async function handler(req, res) {
 
           return res.status(502).json({
             ok: false,
-            error: "Tavily qidiruv xatosi: " +
-              (searchData?.detail || searchData?.message || searchResponse.status)
+            error:
+              searchData?.detail ||
+              searchData?.message ||
+              "Internet qidiruvida xatolik."
           });
         }
 
@@ -100,33 +146,41 @@ module.exports = async function handler(req, res) {
           ? searchData.results
           : [];
 
-        const answer = searchData.answer || "";
-
-        if (!answer && !results.length) {
+        if (!results.length) {
           return res.status(200).json({
             ok: true,
             searched: true,
-            text: "Internetdan mos ma'lumot topilmadi. Boshqa so'zlar bilan qidirib ko'ring."
+            text: "Internetdan mos ma'lumot topilmadi. Boshqacha so'zlar bilan qidirib ko'ring."
           });
         }
 
-        const sources = results.map((item, index) =>
-          `${index + 1}. ${item.title || "Manba"}\n${item.url || ""}`
-        ).join("\n\n");
+        searchContext = `
+INTERNET SEARCH RESULTS
 
-        const reply = [
-          answer || "Internetdan quyidagi ma'lumotlar topildi:",
-          sources ? "\n\nManbalar:\n" + sources : ""
-        ].join("");
+User's original question:
+${lastUserMessage}
 
-        return res.status(200).json({
-          ok: true,
-          searched: true,
-          text: reply
-        });
+Search results:
+${results.map((item, index) => `
+SOURCE ${index + 1}
+Title: ${item.title || ""}
+URL: ${item.url || ""}
+Content: ${String(item.content || "").slice(0, 1800)}
+`).join("\n")}
+
+Instructions:
+1. Understand the user's original question.
+2. Select only relevant search results.
+3. Analyze the information instead of copying snippets.
+4. Answer in the exact language of the user's question.
+5. Keep the answer concise and useful.
+6. Mention dates when relevant.
+7. Include only useful source URLs.
+8. If sources do not answer the question, say so.
+`;
 
       } catch (error) {
-        console.error("Tavily:", error);
+        console.error("Tavily request:", error);
 
         return res.status(504).json({
           ok: false,
@@ -136,11 +190,11 @@ module.exports = async function handler(req, res) {
         });
 
       } finally {
-        clearTimeout(timer);
+        clearTimeout(searchTimer);
       }
     }
 
-    // ODDIY AI SUHBATI
+    // 2. OPENROUTER AI
     const openRouterKey = process.env.OPENROUTER_API_KEY;
 
     if (!openRouterKey) {
@@ -150,21 +204,25 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const date = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Tashkent",
+      dateStyle: "full",
+      timeStyle: "short"
+    }).format(new Date());
+
+    const aiController = new AbortController();
+
+    const aiTimer = setTimeout(
+      () => aiController.abort(),
+      15000
+    );
 
     try {
-      const date = new Intl.DateTimeFormat("uz-UZ", {
-        timeZone: "Asia/Tashkent",
-        dateStyle: "full",
-        timeStyle: "short"
-      }).format(new Date());
-
-      const response = await fetch(
+      const aiResponse = await fetch(
         "https://openrouter.ai/api/v1/chat/completions",
         {
           method: "POST",
-          signal: controller.signal,
+          signal: aiController.signal,
           headers: {
             "Authorization": `Bearer ${openRouterKey}`,
             "Content-Type": "application/json",
@@ -180,33 +238,43 @@ module.exports = async function handler(req, res) {
                 role: "system",
                 content:
                   SYSTEM_PROMPT +
-                  "\nTashkent date and time: " + date
+                  "\nCurrent Tashkent date and time: " + date +
+                  "\nTimezone: Asia/Tashkent (UTC+5)." +
+                  (searchContext
+                    ? "\n\n" + searchContext
+                    : "")
               },
               ...messages
             ],
-            temperature: 0.5,
-            max_tokens: 1200
+            temperature: 0.4,
+            max_tokens: 1400
           })
         }
       );
 
-      const data = await response.json();
+      const aiData = await aiResponse.json();
 
-      if (!response.ok) {
-        console.error("OpenRouter:", data);
+      if (!aiResponse.ok) {
+        console.error("OpenRouter error:", aiData);
 
         return res.status(502).json({
           ok: false,
-          error: data?.error?.message || "OpenRouter xatosi."
+          error:
+            aiData?.error?.message ||
+            "AI xizmatida xatolik yuz berdi."
         });
       }
 
-      const content = data?.choices?.[0]?.message?.content;
+      const content =
+        aiData?.choices?.[0]?.message?.content;
+
       const reply = typeof content === "string"
         ? content
         : Array.isArray(content)
-          ? content.filter(x => x.type === "text")
-              .map(x => x.text || "").join("\n")
+          ? content
+              .filter(x => x.type === "text")
+              .map(x => x.text || "")
+              .join("\n")
           : "";
 
       if (!reply.trim()) {
@@ -218,21 +286,23 @@ module.exports = async function handler(req, res) {
 
       return res.status(200).json({
         ok: true,
-        searched: false,
-        text: reply.trim()
+        text: reply.trim(),
+        reply: reply.trim(),
+        searched: needsSearch
       });
 
     } finally {
-      clearTimeout(timer);
+      clearTimeout(aiTimer);
     }
 
   } catch (error) {
-    console.error("IDROX AI:", error);
+    console.error("IDROX AI server error:", error);
 
     return res.status(500).json({
       ok: false,
-      error: "Server xatosi: " + error.message
+      error: error.name === "AbortError"
+        ? "AI javobi kechikdi. Qayta urinib ko'ring."
+        : "Server xatosi: " + error.message
     });
   }
 };
-                
