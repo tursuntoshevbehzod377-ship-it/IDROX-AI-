@@ -758,5 +758,104 @@ document.querySelectorAll('[data-action]').forEach(btn=>{
   }else if(action==='settings'){
    alert('Sozlamalar funksiyasi keyingi bosqichda ulanadi.');
    closeSidebar();
+  }});
+// XABAR YUBORISH
+async function send(){
+ if(sending)return;
+
+ const message=q.value.trim();
+ if(!message&&attachments.length===0)return;
+
+ sending=true;
+ const sendBtn=$('sendBtn');
+ sendBtn.disabled=true;
+ sendBtn.textContent='…';
+
+ const item=currentConversation();
+ $('welcome').classList.add('hidden');
+
+ if(message){
+  item.messages.push({role:'user',text:message});
+  showMessage('user',message);
+ }
+
+ const filesToSend=attachments.slice();
+ attachments=[];
+ $('fileInfo').textContent='';
+ q.value='';
+ q.style.height='auto';
+
+ const waiting=showMessage(
+  'assistant',
+  'IDROX AI javob tayyorlamoqda...',
+  null,
+  {actions:false}
+ );
+ waiting.classList.add('waiting');
+
+ saveHistory();
+
+ try{
+  const response=await fetch('/api/chat',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    messages:item.messages,
+    attachments:filesToSend,
+    action:'auto',
+    mode:currentMode
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok||data.ok===false){
+   throw new Error(data.error||'Server xatosi');
   }
+
+  const answer=String(data.text||data.reply||data.answer||'');
+  let media=null;
+
+  if(data.imageUrl)media={type:'image',url:data.imageUrl};
+  if(data.videoUrl)media={type:'video',url:data.videoUrl};
+
+  if(!answer&&!media)throw new Error('AI javob qaytarmadi');
+
+  item.messages.push({role:'assistant',text:answer,media});
+  setAssistantMessage(waiting,answer,media);
+
+  if(item.title==='Yangi suhbat'){
+   item.title=(message||'Yangi suhbat').slice(0,40);
+  }
+
+  saveHistory();
+  renderHistory();
+
+ }catch(error){
+  setAssistantMessage(waiting,'Xatolik: '+error.message,null);
+ }finally{
+  sending=false;
+  sendBtn.disabled=false;
+  sendBtn.textContent='↑';
+ }
+}
+
+$('sendBtn').addEventListener('click',send);
+
+q.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey){
+  e.preventDefault();
+  send();
+ }
+});
+
+q.addEventListener('input',()=>{
+ q.style.height='auto';
+ q.style.height=Math.min(q.scrollHeight,120)+'px';
+});
+
+loadHistory();
+</script>
+</body>
+</html>
  
