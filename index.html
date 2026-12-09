@@ -329,3 +329,214 @@ async function addFiles(fileList){
 }
 $('fileInput').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 $('cameraInput').onchange = e => { addFiles(e.target.files); e.t
+
+// KAMERA VA FAYL HODISALARINI YAKUNLASH
+$('cameraInput').onchange = e => {
+  addFiles(e.target.files);
+  e.target.value = '';
+};
+
+// XABAR YUBORISH
+let sending = false;
+
+async function send() {
+  if (sending) return;
+
+  const message = q.value.trim();
+
+  if (!message && attachments.length === 0) {
+    q.focus();
+    return;
+  }
+
+  sending = true;
+  const sendBtn = $('sendBtn');
+  sendBtn.disabled = true;
+  sendBtn.textContent = '…';
+
+  const item = currentConversation();
+
+  $('welcome').classList.add('hidden');
+
+  if (message) {
+    item.messages.push({
+      role: 'user',
+      text: message
+    });
+    showMessage('user', message);
+  }
+
+  const filesToSend = attachments.slice();
+  attachments = [];
+  $('fileInfo').textContent = '';
+
+  q.value = '';
+  q.style.height = 'auto';
+
+  const waiting = showMessage(
+    'assistant',
+    'IDROX AI javob tayyorlamoqda...',
+    null,
+    { actions: false }
+  );
+  waiting.classList.add('waiting');
+
+  saveHistory();
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        messages: item.messages,
+        attachments: filesToSend,
+        action: 'auto'
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.ok === false) {
+      throw new Error(
+        data.error || 'Serverdan javob kelmadi. Qayta urinib ko‘ring.'
+      );
+    }
+
+    const answer = String(
+      data.text ||
+      data.reply ||
+      data.answer ||
+      data.content ||
+      data.message ||
+      data.choices?.[0]?.message?.content ||
+      ''
+    );
+
+    let media = null;
+
+    if (data.imageUrl) {
+      media = {
+        type: 'image',
+        url: data.imageUrl
+      };
+    } else if (data.videoUrl) {
+      media = {
+        type: 'video',
+        url: data.videoUrl
+      };
+    }
+
+    if (!answer && !media) {
+      throw new Error('AI bo‘sh javob qaytardi.');
+    }
+
+    if (answer || media) {
+      item.messages.push({
+        role: 'assistant',
+        text: answer,
+        media: media
+      });
+    }
+
+    setAssistantMessage(waiting, answer, media);
+    item.title = item.title === 'Yangi suhbat'
+      ? (message || 'Yangi suhbat').slice(0, 40)
+      : item.title;
+
+    saveHistory();
+    renderHistory();
+
+  } catch (error) {
+    console.error('IDROX send error:', error);
+
+    const errorText =
+      'Xatolik: ' + (error.message || 'Ulanishda muammo yuz berdi.');
+
+    setAssistantMessage(waiting, errorText, null);
+  } finally {
+    sending = false;
+    sendBtn.disabled = false;
+    sendBtn.textContent = '↑';
+    q.focus();
+  }
+}
+
+// YUBORISH TUGMASI
+$('sendBtn').addEventListener('click', send);
+
+// ENTER ORQALI YUBORISH
+q.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    send();
+  }
+});
+
+// MATN YOZILGANDA OYNANI MOSLASHTIRISH
+q.addEventListener('input', () => {
+  q.style.height = 'auto';
+  q.style.height = Math.min(q.scrollHeight, 120) + 'px';
+});
+
+// MENYU TUGMALARI
+document.querySelectorAll('[data-action]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const action = btn.dataset.action;
+
+    $('plusMenu').classList.remove('show');
+
+    if (action === 'new') {
+      newConversation();
+    } else if (action === 'upload') {
+      chooseFile(false);
+    } else if (action === 'camera') {
+      chooseFile(true);
+    } else if (action === 'search') {
+      q.value = 'Internetdan qidir: ';
+      q.focus();
+      closeSidebar();
+    } else if (action === 'voice') {
+      startVoiceInput();
+    }
+  });
+});
+
+// OVOZLI KIRITISH
+function startVoiceInput() {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    alert('Brauzeringiz ovozli yozishni qo‘llab-quvvatlamaydi.');
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'uz-UZ';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = event => {
+    const spoken = event.results[0][0].transcript;
+    q.value = (q.value + ' ' + spoken).trim();
+    q.dispatchEvent(new Event('input'));
+    q.focus();
+  };
+
+  recognition.onerror = () => {
+    alert('Ovoz aniqlanmadi. Mikrofon ruxsatini tekshiring.');
+  };
+
+  recognition.start();
+}
+
+$('micBtn').addEventListener('click', startVoiceInput);
+
+// TARIXNI YUKLASH
+loadHistory();
+</script>
+</body>
+</html>
