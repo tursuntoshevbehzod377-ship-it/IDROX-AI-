@@ -51,15 +51,9 @@ module.exports = async function handler(req, res) {
     }
 
     const lastMessage = messages[messages.length - 1].content;
-    const requestedAction = String(
-      body.action || body.mode || "auto"
-    ).toLowerCase();
+    const requestedAction = String(body.action || body.mode || "auto").toLowerCase();
 
-    const action = detectAction(
-      requestedAction,
-      messages,
-      lastMessage
-    );
+    const action = detectAction(requestedAction, messages, lastMessage);
 
     // RASM YARATISH
     if (action === "image") {
@@ -188,9 +182,19 @@ function normalizeMessages(list) {
   return result;
 }
 
+// MATNNI NORMALIZATSIYA QILISH
+function normalizeForMatch(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFC")
+    .replace(/[’‘`]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 // AVTOMATIK FUNKSIYANI ANIQLASH
 function detectAction(requested, messages, prompt) {
-  if (["image", "img", "rasm"].includes(requested)) {
+  if (["image", "img", "rasm", "picture", "photo"].includes(requested)) {
     return "image";
   }
 
@@ -204,25 +208,40 @@ function detectAction(requested, messages, prompt) {
 
   if (requested !== "auto") return "chat";
 
-  const text = String(prompt || "").trim();
+  const text = normalizeForMatch(prompt);
 
-  // Video so'rovi
-  if (/(video|videoni|ролик|видео).{0,50}(yarat|yas|tayyorla|generat)|\b(video yarat|video yas|video tayyorla)\b/i.test(text)) {
+  // O'ZBEKCHA, TURKCHA, INGLIZCHA VA RUSCHA RASM BUYRUQLARI
+  const imageVerbs =
+    /\b(chiz|chizib|chizing|çiz|çiziver|draw|generate|create|make|нарисуй|создай|сгенерируй|yarat|yaratib|tayyorla|oluştur)\b/i;
+
+  const imageNouns =
+    /\b(rasm|rasmni|surat|suratni|tasvir|image|picture|photo|fotoğraf|resim|изображение|картинка)\b/i;
+
+  const imageRequest =
+    (imageNouns.test(text) && imageVerbs.test(text)) ||
+    /\b(chiz|çiz|draw|нарисуй)\b.{0,100}\b(it|kuchuk|kuchukcha|mushuk|maymun|dog|cat|puppy|kitten|köpek|kedi)\b/i.test(text) ||
+    /\b(it|kuchuk|kuchukcha|mushuk|maymun|dog|cat|puppy|kitten|köpek|kedi)\b.{0,100}\b(chiz|çiz|draw|нарисуй)\b/i.test(text);
+
+  if (imageRequest) return "image";
+
+  // VIDEO BUYRUQLARI
+  const videoNoun = /\b(video|videoni|ролик|видео)\b/i;
+  const videoVerb = /\b(yarat|yas|tayyorla|generat|create|make|generate|создай|сделай)\b/i;
+
+  if (
+    (videoNoun.test(text) && videoVerb.test(text)) ||
+    /\b(video yarat|video yas|video tayyorla|create a video|make a video)\b/i.test(text)
+  ) {
     return "video";
   }
 
-  // Rasm so'rovi
-  if (/(rasm|surat|image|picture|photo).{0,60}(yarat|chiz|generat|tayyorla)|\b(rasm yarat|rasm chiz|surat yarat|chizib ber)\b/i.test(text)) {
-    return "image";
-  }
-
-  // OLDINGI SUHBATDAGI RASM NIYATINI TEKSHIRISH
+  // OLDINGI SUHBATDA RASM HAQIDA SAVOL BERILGANMI?
   const previousAssistant = [...messages.slice(0, -1)]
     .reverse()
     .find(m => m.role === "assistant");
 
   const assistantAskedForImage = previousAssistant &&
-    /(qanday|qaysi).{0,50}(rasm|surat)|rasm.{0,70}(xohlaysiz|tasvirlab|chizib|yaratib)|surat.{0,60}(xohlaysiz|tasvirlab)|tasvirlab bersangiz|rasm chizib berishimni/i.test(
+    /(qanday|qaysi).{0,50}(rasm|surat|tasvir)|rasm.{0,70}(xohlaysiz|tasvirlab|chizib|yaratib)|surat.{0,60}(xohlaysiz|tasvirlab)|tasvirlab bersangiz|what kind of (image|picture|photo)/i.test(
       previousAssistant.content
     );
 
@@ -232,13 +251,12 @@ function detectAction(requested, messages, prompt) {
     !/[?\n]/.test(text) &&
     !/^(salom|assalomu alaykum|rahmat|ha|yo'q|yoq|ok|mayli)\b/i.test(text);
 
-  // Masalan: AI "Qanday rasm xohlaysiz?" desa,
-  // foydalanuvchi "Maymun" deb javob bersa ham rasm yaratiladi.
+  // Masalan, "Qanday rasm?" degan savoldan keyin "Maymun" javobi.
   if (assistantAskedForImage && shortSubject) {
     return "image";
   }
 
-  // Oldingi suhbatda video mavzusi bo'lsa
+  // OLDINGI SUHBATDA VIDEO HAQIDA SAVOL BERILGANMI?
   const assistantAskedForVideo = previousAssistant &&
     /(qanday|qaysi).{0,50}video|video.{0,60}(xohlaysiz|tasvirlab|tayyorlay)/i.test(
       previousAssistant.content
@@ -267,11 +285,13 @@ function buildSystemPrompt(extra = "") {
   return [
     "Sen IDROX AI san: aqlli, foydali va ko'p tilli yordamchi.",
     "Foydalanuvchi qaysi tilda yozsa, o'sha tilda ravon va tabiiy javob ber.",
-    "O'zbek tilida imlo qoidalariga rioya qil; ma'nosiz so'z yoki uydirma fakt ishlatma.",
+    "O'zbek tilida imlo qoidalariga rioya qil.",
+    "Turkcha, o'zbekcha, inglizcha va ruscha buyruqlarni tushun.",
     "Tarjima so'ralganda aniq va to'g'ri tarjima ber.",
-    "Dasturlash so'ralganda to'liq, ishlaydigan kod yoz va kerakli fayl nomini ko'rsat.",
+    "Dasturlash so'ralganda to'liq, ishlaydigan kod yoz.",
     "Oddiy matnda ortiqcha Markdown belgilarini ishlatma.",
     "Bilmagan narsangni to'qib chiqarmagin.",
+    "Rasm yaratish vositasi chaqirilmagan bo'lsa, rasm yaratdim deb aytma.",
     "Bugungi sana (Toshkent): " + getTodayUz() + ".",
     extra
   ].filter(Boolean).join("\n");
@@ -280,7 +300,6 @@ function buildSystemPrompt(extra = "") {
 // MARKDOWN TOZALASH
 function cleanText(value) {
   let text = String(value || "");
-
   const pieces = text.split(/(```[\s\S]*?```)/g);
 
   text = pieces.map((part, index) => {
@@ -296,9 +315,7 @@ function cleanText(value) {
 
 // FAYLLAR
 function summarizeAttachments(attachments) {
-  if (!Array.isArray(attachments) || !attachments.length) {
-    return "";
-  }
+  if (!Array.isArray(attachments) || !attachments.length) return "";
 
   const names = attachments.slice(0, MAX_FILES)
     .map(f => String(f?.name || "fayl").slice(0, 100));
@@ -340,13 +357,10 @@ function buildGeminiAttachmentParts(attachments) {
   return parts;
 }
 
-// INTERNET SO'ROVLARI UCHUN VAQT CHEGARASI
+// VAQT CHEGARASI
 async function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
   const controller = new AbortController();
-
-  const timer = setTimeout(() => {
-    controller.abort();
-  }, timeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     return await fetch(url, {
@@ -360,28 +374,19 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
 
 // ASOSIY AI
 async function answerChat(messages, body) {
-  const geminiKey = String(
-    process.env.GEMINI_API_KEY || ""
-  ).trim();
-
-  const openRouterKey = String(
-    process.env.OPENROUTER_API_KEY || ""
-  ).trim();
-
-  const tavilyKey = String(
-    process.env.TAVILY_API_KEY || ""
-  ).trim();
+  const geminiKey = String(process.env.GEMINI_API_KEY || "").trim();
+  const openRouterKey = String(process.env.OPENROUTER_API_KEY || "").trim();
+  const tavilyKey = String(process.env.TAVILY_API_KEY || "").trim();
 
   if (!geminiKey && !openRouterKey) {
     throw publicError(
       503,
-      "Vercel Environment Variables bo'limida GEMINI_API_KEY yoki OPENROUTER_API_KEY kiriting."
+      "GEMINI_API_KEY yoki OPENROUTER_API_KEY sozlanmagan."
     );
   }
 
   const last = messages[messages.length - 1].content;
 
-  // INTERNET QIDIRUVI
   const wantsSearch =
     body.webSearch === true ||
     /(internetdan qidir|internetda qidir|web search|yangilik|bugun|hozirgi kurs|dollar kursi|ob-havo|ob havo|eng yangi|so'nggi xabar)/i.test(last);
@@ -400,20 +405,17 @@ async function answerChat(messages, body) {
   const instructions = buildSystemPrompt(extra);
   const errors = [];
 
-  // GEMINI ASOSIY AI
+  // GEMINI
   if (geminiKey) {
     try {
-      const model =
-        process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+      // Vercel Environment Variables ichida GEMINI_MODEL belgilanadi.
+      const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
       const contents = messages.map((message, index) => {
         const parts = [{ text: message.content }];
 
-        if (index === messages.length - 1 &&
-            message.role === "user") {
-          parts.push(
-            ...buildGeminiAttachmentParts(body.attachments)
-          );
+        if (index === messages.length - 1 && message.role === "user") {
+          parts.push(...buildGeminiAttachmentParts(body.attachments));
         }
 
         return {
@@ -430,9 +432,7 @@ async function answerChat(messages, body) {
 
       const response = await fetchWithTimeout(url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           system_instruction: {
             parts: [{ text: instructions }]
@@ -458,9 +458,7 @@ async function answerChat(messages, body) {
         if (answer) return answer;
       }
 
-      errors.push(
-        "Gemini: " + (data.error?.message || response.status)
-      );
+      errors.push("Gemini: " + (data.error?.message || response.status));
 
     } catch (error) {
       errors.push(
@@ -473,8 +471,7 @@ async function answerChat(messages, body) {
   // OPENROUTER ZAXIRA AI
   if (openRouterKey) {
     try {
-      const model =
-        process.env.OPENROUTER_MODEL || "openrouter/auto";
+      const model = process.env.OPENROUTER_MODEL || "openrouter/auto";
 
       const response = await fetchWithTimeout(
         "https://openrouter.ai/api/v1/chat/completions",
@@ -483,8 +480,7 @@ async function answerChat(messages, body) {
           headers: {
             "Content-Type": "application/json",
             Authorization: "Bearer " + openRouterKey,
-            "HTTP-Referer":
-              process.env.APP_URL || "https://idrox-ai.vercel.app",
+            "HTTP-Referer": process.env.APP_URL || "https://idrox-ai.vercel.app",
             "X-Title": "IDROX AI"
           },
           body: JSON.stringify({
@@ -523,7 +519,7 @@ async function answerChat(messages, body) {
 
   throw publicError(
     503,
-    "AI javob bera olmadi. Gemini kaliti/modeli va OpenRouter kreditlarini tekshiring. " +
+    "AI javob bera olmadi. API kaliti, model yoki OpenRouter kreditlarini tekshiring. " +
     errors.join(" | ")
   );
 }
@@ -535,9 +531,7 @@ async function searchWeb(query, apiKey) {
       "https://api.tavily.com/search",
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           api_key: apiKey,
           query: query.slice(0, 400),
@@ -550,7 +544,6 @@ async function searchWeb(query, apiKey) {
     );
 
     const data = await response.json().catch(() => ({}));
-
     if (!response.ok) return "";
 
     const lines = [];
@@ -588,23 +581,25 @@ function createImage(prompt, body, messages) {
     throw publicError(400, "Rasm uchun tavsif yozing.");
   }
 
-  // OLDINGI SUHBATDAN RASM MAVZUSINI TUSHUNISH
   const previousAssistant = [...messages.slice(0, -1)]
     .reverse()
     .find(m => m.role === "assistant");
 
   const wasFollowup = previousAssistant &&
-    /(qanday|qaysi).{0,50}(rasm|surat)|rasm.{0,70}(xohlaysiz|tasvirlab|chizib|yaratib)|tasvirlab bersangiz/i.test(
+    /(qanday|qaysi).{0,50}(rasm|surat|tasvir)|rasm.{0,70}(xohlaysiz|tasvirlab|chizib|yaratib)|surat.{0,60}(xohlaysiz|tasvirlab)|tasvirlab bersangiz|what kind of (image|picture|photo)/i.test(
       previousAssistant.content
     );
 
-  // Masalan, foydalanuvchi "Maymun" deb yozsa,
-  // rasm tavsifini boyitamiz.
   if (wasFollowup && description.length < 120) {
     description =
-      "A beautiful, detailed, high-quality image of " +
+      "The exact main subject of this image must be: " +
       description +
-      ". Clear main subject, attractive composition, natural lighting, rich details.";
+      ". Show this subject clearly and prominently. Do not replace it with a different person, animal, or object. High quality, detailed image.";
+  } else {
+    description =
+      "Create an image matching this exact request: " +
+      description +
+      ". The main subject must match the user's requested subject exactly. Do not substitute a different person, animal, or object.";
   }
 
   const model = String(
@@ -623,8 +618,8 @@ function createImage(prompt, body, messages) {
     "?" + params.toString();
 
   return {
-    text: "Rasm yaratish so'rovi yuborildi.",
-    reply: "Rasm yaratish so'rovi yuborildi.",
+    text: "",
+    reply: "",
     imageUrl,
     prompt: description,
     provider: "Pollinations"
@@ -633,13 +628,8 @@ function createImage(prompt, body, messages) {
 
 // VIDEO YARATISH
 async function createVideo(prompt, body) {
-  const endpoint = String(
-    process.env.VIDEO_API_URL || ""
-  ).trim();
-
-  const apiKey = String(
-    process.env.VIDEO_API_KEY || ""
-  ).trim();
+  const endpoint = String(process.env.VIDEO_API_URL || "").trim();
+  const apiKey = String(process.env.VIDEO_API_KEY || "").trim();
 
   if (!endpoint || !apiKey) {
     throw publicError(
@@ -655,9 +645,7 @@ async function createVideo(prompt, body) {
       Authorization: "Bearer " + apiKey
     },
     body: JSON.stringify({
-      prompt: String(body.videoPrompt || prompt)
-        .trim()
-        .slice(0, 2000),
+      prompt: String(body.videoPrompt || prompt).trim().slice(0, 2000),
       duration: Number(body.duration || 5),
       aspect_ratio: body.aspectRatio || "16:9"
     })
@@ -691,5 +679,5 @@ function publicError(statusCode, publicMessage) {
   error.statusCode = statusCode;
   error.publicMessage = publicMessage;
   return error;
-    }
-  
+      }
+    
